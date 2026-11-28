@@ -311,3 +311,35 @@ export const partnerInquiries = pgTable(
   },
   (t) => [index("partner_inquiries_created_idx").on(t.createdAt), index("partner_inquiries_ip_idx").on(t.ipHash, t.createdAt)],
 );
+
+/* --------------------------------- Videos --------------------------------- */
+
+/**
+ * Videos added in Admin → Videos. The site also reads content/videos/<park>.json;
+ * both are merged (see src/lib/videos.ts). parkCode "home" = the homepage video.
+ */
+export const videos = pgTable(
+  "videos",
+  {
+    /** Unique across the site, lowercase-dashes, e.g. "zion-intro" */
+    id: text("id").primaryKey(),
+    parkCode: text("park_code").notNull(),
+    title: text("title").notNull(),
+    url: text("url").notNull(),
+    slot: text("slot").notNull().default("featured"),
+    access: text("access").$type<"free" | "plus">().notNull().default("free"),
+    activity: text("activity"),
+    trailId: text("trail_id"),
+    description: text("description"),
+    duration: text("duration"),
+    poster: text("poster"),
+    publishedAt: date("published_at"),
+    order: integer("sort_order").notNull().default(0),
+    /** Drafts are saved but not shown on the site. */
+    live: boolean("live").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedBy: text("updated_by"),
+  },
+  (t) => [index("videos_park_idx").on(t.parkCode)],
+);
