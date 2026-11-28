@@ -7,7 +7,7 @@
 
 export type MarkerKind =
   | "trailhead" | "campground" | "boatLaunch" | "paddleSpot" | "riverGauge" | "climbing"
-  | "ski" | "viewpoint" | "visitorCenter" | "webcam" | "park";
+  | "ski" | "bike" | "horse" | "viewpoint" | "visitorCenter" | "webcam" | "park";
 
 /** 24×24 glyphs drawn in white inside the pin. */
 const GLYPHS: Record<MarkerKind, string> = {
@@ -18,6 +18,8 @@ const GLYPHS: Record<MarkerKind, string> = {
   riverGauge: '<path d="M2 15c2 0 2-1.5 4-1.5S8 15 10 15s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5v2c-2 0-2 1.5-4 1.5s-2-1.5-4-1.5-2 1.5-4 1.5-2-1.5-4-1.5-2 1.5-4 1.5v-2Zm0 4c2 0 2-1.5 4-1.5S8 19 10 19s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5v2c-2 0-2 1.5-4 1.5s-2-1.5-4-1.5-2 1.5-4 1.5-2-1.5-4-1.5-2 1.5-4 1.5v-2ZM12 2s5 5.3 5 8.5a5 5 0 0 1-10 0C7 7.3 12 2 12 2Z"/>',
   climbing: '<path d="M8 3h2l1 4 3-1 1 2-3 2 2 5-2 1-2-4-2 2v6H6v-7l2-3-1-3 1-4Zm9 1a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/>',
   ski: '<path d="M15 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-6 5 5 1 2 3 3 .5-.3 2-4-.7-1.2-1.6-1.6 2.6L15 17l-1 1-4-2.3 1.8-3.5L9 11l-2 2-1.5-1.3L9 8ZM2 19.5 21 15l.4 1.8-19 4.6L2 19.5Z"/>',
+  bike: '<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6.5l3 7.5M9 9l3.2 7.5H5.5M12.2 16.5 15.5 9M13.5 5.5h3"/></g>',
+  horse: '<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6.5 20.5V11a5.5 5.5 0 0 1 11 0v9.5"/></g><circle cx="6.5" cy="13" r="1" fill="#000" fill-opacity=".35"/><circle cx="17.5" cy="13" r="1" fill="#000" fill-opacity=".35"/>',
   viewpoint: '<path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/>',
   visitorCenter: '<path d="M11 7h2v2h-2V7Zm0 4h2v6h-2v-6Zm1-9a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"/>',
   webcam: '<path d="M4 6h11a2 2 0 0 1 2 2v1.5L21 7v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>',
@@ -31,7 +33,9 @@ export const MARKERS: Record<MarkerKind, { color: string; label: string }> = {
   paddleSpot: { color: "#1f8a7a", label: "Kayak / Canoe Launch" },
   riverGauge: { color: "#5e9aa6", label: "River Gauge" },
   climbing: { color: "#a2462e", label: "Climbing" },
-  ski: { color: "#4a6fa5", label: "Ski / Snow" },
+  ski: { color: "#4a6fa5", label: "Snow Route" },
+  bike: { color: "#6b7a2b", label: "Bike Trail" },
+  horse: { color: "#9a4f72", label: "Horse Trail" },
   viewpoint: { color: "#c27a3a", label: "Viewpoint" },
   visitorCenter: { color: "#5b4b8a", label: "Visitor Center" },
   webcam: { color: "#444", label: "Webcam" },

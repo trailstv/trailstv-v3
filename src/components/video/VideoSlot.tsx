@@ -12,7 +12,7 @@ import { VideoPlayer } from "./VideoPlayer";
 export async function VideoSlot({
   parkCode, slot, trailId, title, layout = "grid", limit,
 }: { parkCode?: string; slot?: string; trailId?: string; title?: string; layout?: "feature" | "grid" | "row"; limit?: number }) {
-  const videos = getVideos({ parkCode, slot, trailId }).slice(0, limit);
+  const videos = (await getVideos({ parkCode, slot, trailId })).slice(0, limit);
   if (!videos.length) return null;
   const items = await Promise.all(videos.map(toPublic));
 

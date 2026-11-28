@@ -11,7 +11,7 @@ import { useExplorer } from "@/components/explorer/Explorer";
 import { useOsmTrails } from "@/components/explorer/OsmTrails";
 import { OsmTrailsLayer } from "./OsmTrailsLayer";
 import type { TrailUse } from "@/lib/osm-trails";
-import { pinsForActivity, TOP_PINS } from "./park-pins";
+import { pinsForActivity } from "./park-pins";
 
 export interface MapMarker {
   /** Links the pin to a right-hand list item (see Explorer). */
@@ -94,6 +94,21 @@ function FitTo({ line, markers, fitMarkers, bounds }: { line?: [number, number][
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 13 });
     else if (pts.length === 1 && fitMarkers) map.setView(pts[0], Math.max(map.getZoom(), 11));
   }, [line, markers, fitMarkers, bounds, map]);
+  return null;
+}
+
+/** Park maps: when an activity pill is picked, zoom to show all of its places. */
+function FitActivity({ activity, pins }: { activity: string | null; pins: MapMarker[] }) {
+  const map = useMap();
+  const key = `${activity}|${pins.length}`;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; if (!activity) return; }
+    if (!activity || !pins.length) return;
+    if (pins.length === 1) return void map.setView([pins[0].lat, pins[0].lon], Math.max(map.getZoom(), 12));
+    map.fitBounds(L.latLngBounds(pins.map((m) => [m.lat, m.lon] as [number, number])), { padding: [40, 40], maxZoom: 14 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, map]);
   return null;
 }
 
@@ -184,12 +199,10 @@ export default function LeafletMap({ center, zoom = 10, markers = [], line: sing
   const useFilter = osm?.selected ?? [];
   const groupActive = useMemo(() => Boolean(active && markers.some((m) => m.groups?.includes(active))), [active, markers]);
 
-  // Park maps: only the top few pins for the selected activity, until "Show all" is pressed.
+  // Park maps: every place for the selected activity pill, each with that activity's own pin.
   const parkMode = Boolean(parkCode && osm);
   // The selected activity, even when it has no trails of its own (camping, boating…): its pins are campgrounds, ramps…
   const activity = osm?.activity ?? null;
-  const [showAll, setShowAll] = useState(false);
-  useEffect(() => setShowAll(false), [activity]);
   const shownMarkers = useMemo(() => {
     const passes = (m: MapMarker) => !m.uses || (osm ? osm.showsTrail({ uses: m.uses, activities: m.activities, trailType: m.trailType }) : useFilter.every((u) => m.uses!.includes(u)));
     if (!parkMode) return markers.filter(passes);
@@ -201,11 +214,7 @@ export default function LeafletMap({ center, zoom = 10, markers = [], line: sing
       overlays,
     });
   }, [parkMode, activity, markers, overlays, osm, useFilter]);
-  const pins = parkMode && !showAll
-    ? [...shownMarkers.slice(0, TOP_PINS), ...markers.filter((m) => m.id && m.id === active && !shownMarkers.slice(0, TOP_PINS).includes(m))]
-    : shownMarkers;
-  const pillRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (pillRef.current) { L.DomEvent.disableClickPropagation(pillRef.current); L.DomEvent.disableScrollPropagation(pillRef.current); } });
+  const pins = shownMarkers;
 
   const pinLayer = (
     <LayerGroup>
@@ -274,14 +283,8 @@ export default function LeafletMap({ center, zoom = 10, markers = [], line: sing
       </LayersControl>
       {parkMode && osm && osm.features.length > 0 && <OsmTrailsLayer />}
       {parkMode && pinLayer}
+      {parkMode && <FitActivity activity={activity} pins={pins} />}
       <ScaleControl position="bottomleft" imperial metric={false} />
-      {parkMode && shownMarkers.length > TOP_PINS && (
-        <div ref={pillRef} className="map-pill-wrap">
-          <button type="button" className="map-pill" onClick={() => setShowAll((v) => !v)} aria-pressed={showAll}>
-            {showAll ? `Show top ${TOP_PINS}` : `Show all ${shownMarkers.length}`}
-          </button>
-        </div>
-      )}
       <FitTo line={line} markers={markers} fitMarkers={fitMarkers} bounds={bounds} />
       <ActiveSync refs={refs} />
       <AutoResize />

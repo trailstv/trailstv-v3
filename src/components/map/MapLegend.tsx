@@ -1,7 +1,7 @@
 import { titleCase } from "@/lib/title-case";
 import { MARKERS, DIFFICULTY_COLORS, pinSvg, type MarkerKind } from "./pins";
 
-const SHOWN: MarkerKind[] = ["campground", "riverGauge", "boatLaunch", "paddleSpot"];
+const SHOWN: MarkerKind[] = ["bike", "horse", "ski", "campground", "paddleSpot", "boatLaunch", "riverGauge"];
 
 export function MapLegend() {
   const Pin = ({ kind, color }: { kind: MarkerKind; color: string }) => (
