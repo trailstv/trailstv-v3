@@ -1,0 +1,374 @@
+{
+  "_comment": "Permits, lotteries, timed entry and tickets, per park code. Checked against NPS / Recreation.gov pages on the date in asOf. Rules change every year: re-check each winter. Fields: type = lottery | timed-entry | permit | tickets | reservation | parking. activities = activity slugs it matters for ([] = everyone visiting). trails = words that identify the trail by name (case-insensitive), used for the 'Permit required' badge.",
+  "asOf": "2026-11-28",
+  "parks": {
+    "zion": [
+      {
+        "id": "angels-landing",
+        "type": "lottery",
+        "title": "Angels Landing hiking permit",
+        "activities": ["hiking"],
+        "trails": ["Angels Landing"],
+        "when": "Every day, all year",
+        "how": "Apply in one of four seasonal lotteries, or the day-before lottery, on Recreation.gov. $6 to apply, $3 per person if you win. Needed from Scout Lookout to the summit.",
+        "url": "https://www.nps.gov/zion/planyourvisit/angels-landing-hiking-permits.htm"
+      },
+      {
+        "id": "narrows-top-down",
+        "type": "permit",
+        "title": "The Narrows from the top (Chamberlain's Ranch)",
+        "activities": ["hiking", "backpacking"],
+        "trails": ["Narrows"],
+        "trailNote": "Permit for the top-down hike only",
+        "when": "All year (closed when the river runs high)",
+        "how": "The 16-mile top-down day hike and overnight trips need a wilderness permit: reserve ahead or try the daily lottery two days before. Hiking up from the bottom needs no permit.",
+        "url": "https://www.nps.gov/zion/planyourvisit/narrowspermits.htm"
+      },
+      {
+        "id": "subway",
+        "type": "lottery",
+        "title": "The Subway (Left Fork of North Creek)",
+        "activities": ["hiking", "rock-climbing"],
+        "trails": ["Subway", "Left Fork"],
+        "when": "All year",
+        "how": "Every trip, top-down or bottom-up, needs a permit from the seasonal lottery or the daily lottery two days before.",
+        "url": "https://www.nps.gov/zion/planyourvisit/thesubway.htm"
+      },
+      {
+        "id": "zion-wilderness",
+        "type": "permit",
+        "title": "Overnight backpacking, canyoneering and climbing bivouacs",
+        "activities": ["backpacking", "rock-climbing", "rafting", "kayaking"],
+        "when": "All year",
+        "how": "Wilderness permits on Recreation.gov for overnight trips, technical canyons and river trips.",
+        "url": "https://www.nps.gov/zion/planyourvisit/wilderness.htm"
+      }
+    ],
+    "yose": [
+      {
+        "id": "half-dome",
+        "type": "lottery",
+        "title": "Half Dome cables permit",
+        "activities": ["hiking"],
+        "trails": ["Half Dome"],
+        "when": "While the cables are up (about late May to mid-October)",
+        "how": "Preseason lottery March 1–31, then daily lotteries two days before your hike. $10 to apply, $10 per person if you win.",
+        "url": "https://www.nps.gov/yose/planyourvisit/hdpermits.htm"
+      },
+      {
+        "id": "yose-wilderness",
+        "type": "permit",
+        "title": "Wilderness (backpacking) permit",
+        "activities": ["backpacking"],
+        "when": "All year",
+        "how": "Most permits go by lottery 24 weeks ahead on Recreation.gov; the rest open 7 days ahead.",
+        "url": "https://www.nps.gov/yose/planyourvisit/wildpermits.htm"
+      }
+    ],
+    "romo": [
+      {
+        "id": "romo-timed-entry",
+        "type": "timed-entry",
+        "title": "Timed entry reservation",
+        "activities": [],
+        "when": "Late May to mid-October, during the middle of the day",
+        "how": "Book a 2-hour entry window on Recreation.gov ($2). Choose \"Timed Entry + Bear Lake Road\" to drive Bear Lake Road. Or enter before 9 a.m. or after 2 p.m. to visit most areas without one.",
+        "url": "https://www.nps.gov/romo/planyourvisit/timed-entry-permit-system.htm"
+      }
+    ],
+    "arch": [
+      {
+        "id": "fiery-furnace",
+        "type": "permit",
+        "title": "Fiery Furnace",
+        "activities": ["hiking"],
+        "trails": ["Fiery Furnace"],
+        "when": "All year (ranger tours spring to fall)",
+        "how": "Join a ranger-guided hike ($16) or get a self-guided permit ($10). Both release on Recreation.gov 7 days ahead and sell out fast.",
+        "url": "https://www.nps.gov/arch/planyourvisit/fiery-furnace-permit.htm"
+      }
+    ],
+    "cany": [
+      {
+        "id": "cany-day-use",
+        "type": "permit",
+        "title": "White Rim Road and 4x4 roads (day use)",
+        "activities": ["mountain-biking", "scenic-driving"],
+        "trails": ["White Rim", "Elephant Hill"],
+        "when": "All year",
+        "how": "Every bike, motorcycle and 4x4 needs a day-use permit on White Rim, Elephant Hill, Lavender Canyon and Horse Canyon roads. Online from 8 a.m. the day before; 50 bikes a day on White Rim.",
+        "url": "https://www.nps.gov/cany/planyourvisit/dayusepermits.htm"
+      },
+      {
+        "id": "cany-backcountry",
+        "type": "permit",
+        "title": "Overnight backcountry and river permits",
+        "activities": ["backpacking", "camping", "mountain-biking", "rafting", "kayaking", "paddleboarding"],
+        "when": "All year",
+        "how": "All backcountry camping and every river trip need a permit on Recreation.gov. Spring and fall sell out early.",
+        "url": "https://www.nps.gov/cany/planyourvisit/backcountry-camping.htm"
+      }
+    ],
+    "grca": [
+      {
+        "id": "grca-backcountry",
+        "type": "lottery",
+        "title": "Backcountry (below the rim) camping permit",
+        "activities": ["backpacking", "camping"],
+        "when": "All year",
+        "how": "Any overnight below the rim needs a permit. A monthly early-access lottery runs on Recreation.gov about 5 months ahead. Day hikes need no permit.",
+        "url": "https://www.nps.gov/grca/planyourvisit/backcountry-permit.htm"
+      },
+      {
+        "id": "grca-river",
+        "type": "lottery",
+        "title": "Colorado River trip (private)",
+        "activities": ["rafting", "kayaking"],
+        "when": "Year-round lotteries",
+        "how": "Private river trips are awarded by a weighted lottery. Commercial rafting trips book through outfitters.",
+        "url": "https://www.nps.gov/grca/planyourvisit/weightedlottery.htm"
+      }
+    ],
+    "cave": [
+      {
+        "id": "cave-timed-entry",
+        "type": "timed-entry",
+        "title": "Carlsbad Cavern timed entry",
+        "activities": [],
+        "trails": ["Natural Entrance", "Big Room"],
+        "when": "Every day the park is open",
+        "how": "Reserve an entry time on Recreation.gov ($1 per person), then pay the entrance fee at the visitor center.",
+        "url": "https://www.nps.gov/cave/planyourvisit/fees.htm"
+      }
+    ],
+    "acad": [
+      {
+        "id": "cadillac",
+        "type": "reservation",
+        "title": "Cadillac Summit Road vehicle reservation",
+        "activities": ["scenic-driving", "photography", "stargazing"],
+        "when": "About late May to late October (sunrise and daytime)",
+        "how": "Book a sunrise or daytime vehicle slot on Recreation.gov ($6). Not sold at the park. Hiking or biking up doesn't need one.",
+        "url": "https://www.nps.gov/acad/planyourvisit/vehicle_reservations.htm"
+      }
+    ],
+    "shen": [
+      {
+        "id": "old-rag",
+        "type": "tickets",
+        "title": "Old Rag day-use ticket",
+        "activities": ["hiking"],
+        "trails": ["Old Rag", "Saddle Trail", "Ridge Trail", "Ridge Access"],
+        "when": "March 1 to November 30",
+        "how": "Every hiker needs a $2 ticket from Recreation.gov, bought before you arrive (not sold at the trailhead).",
+        "url": "https://www.nps.gov/shen/planyourvisit/faqs-oldrag.htm"
+      },
+      {
+        "id": "shen-backcountry",
+        "type": "permit",
+        "title": "Backcountry camping permit",
+        "activities": ["backpacking"],
+        "when": "All year",
+        "how": "Reserve online on Recreation.gov before your trip.",
+        "url": "https://www.recreation.gov/permits/4675336"
+      }
+    ],
+    "grsm": [
+      {
+        "id": "grsm-parking",
+        "type": "parking",
+        "title": "Parking tag",
+        "activities": [],
+        "when": "All year",
+        "how": "Any car parked longer than 15 minutes needs a tag: $5 a day, $15 a week or $40 a year. Entry itself is free.",
+        "url": "https://www.nps.gov/grsm/planyourvisit/fees.htm"
+      }
+    ],
+    "redw": [
+      {
+        "id": "tall-trees",
+        "type": "permit",
+        "title": "Tall Trees Grove trailhead",
+        "activities": ["hiking"],
+        "trails": ["Tall Trees"],
+        "when": "All year",
+        "how": "Free permit, available online up to 24 hours ahead. It includes the gate code for the access road.",
+        "url": "https://www.nps.gov/redw/planyourvisit/talltreespermits.htm"
+      },
+      {
+        "id": "fern-canyon",
+        "type": "permit",
+        "title": "Fern Canyon and Gold Bluffs Beach",
+        "activities": ["hiking", "photography"],
+        "trails": ["Fern Canyon"],
+        "when": "May 15 to September 15",
+        "how": "Free day-use permit to drive in and park, available online up to 24 hours ahead. Hiking in on the James Irvine Trail needs none.",
+        "url": "https://www.nps.gov/redw/planyourvisit/ferncanyonpermits.htm"
+      }
+    ],
+    "seki": [
+      {
+        "id": "whitney",
+        "type": "lottery",
+        "title": "Mount Whitney (via the Whitney Portal trail)",
+        "activities": ["hiking", "backpacking", "mountaineering"],
+        "trails": ["Whitney"],
+        "when": "Permits all year; lottery for May 1 to November 1",
+        "how": "Apply February 1 to March 1 on Recreation.gov; results March 15. Issued by Inyo National Forest, where the main trail starts.",
+        "url": "https://www.fs.usda.gov/r05/inyo/wilderness/mount-whitney"
+      }
+    ],
+    "meve": [
+      {
+        "id": "cliff-dwellings",
+        "type": "tickets",
+        "title": "Cliff dwelling tours",
+        "activities": [],
+        "trails": ["Cliff Palace", "Balcony House", "Long House", "Square Tower", "Mug House"],
+        "when": "About May to October",
+        "how": "Every ranger-led tour needs a ticket. Tickets go on sale on Recreation.gov 14 days ahead at 8 a.m. Mountain Time and fill fast.",
+        "url": "https://www.nps.gov/meve/planyourvisit/cliff_dwelling_tours.htm"
+      }
+    ],
+    "maca": [
+      {
+        "id": "maca-tours",
+        "type": "tickets",
+        "title": "Cave tour tickets",
+        "activities": ["caving"],
+        "when": "All year",
+        "how": "You need a ticket to enter the cave. Tours sell out weeks ahead; reserve on Recreation.gov.",
+        "url": "https://www.nps.gov/maca/planyourvisit/cave-tours.htm"
+      }
+    ],
+    "wica": [
+      {
+        "id": "wica-tours",
+        "type": "tickets",
+        "title": "Cave tour tickets",
+        "activities": ["caving"],
+        "when": "All year",
+        "how": "The cave is only open on ranger tours. About half the tickets sell online up to 120 days ahead; the rest go same-day at the visitor center.",
+        "url": "https://www.nps.gov/wica/planyourvisit/guidedtours.htm"
+      }
+    ],
+    "grba": [
+      {
+        "id": "lehman-caves",
+        "type": "tickets",
+        "title": "Lehman Caves tour tickets",
+        "activities": ["caving"],
+        "when": "All year",
+        "how": "Ranger tours only, 20 people each. Tickets open on Recreation.gov 30 days ahead; walk-up tickets sell out early.",
+        "url": "https://www.nps.gov/grba/planyourvisit/lehman-caves-tours.htm"
+      }
+    ],
+    "jeff": [
+      {
+        "id": "arch-tram",
+        "type": "tickets",
+        "title": "Tram Ride to the Top",
+        "activities": [],
+        "when": "All year",
+        "how": "Timed tickets sell out on busy days; buy ahead from Gateway Arch tickets. The museum and Old Courthouse are free.",
+        "url": "https://www.gatewayarch.com/buy-tickets/"
+      }
+    ],
+    "drto": [
+      {
+        "id": "drto-camping",
+        "type": "reservation",
+        "title": "Ferry and Garden Key camping",
+        "activities": ["camping", "snorkeling"],
+        "when": "All year",
+        "how": "Campers must book with the Yankee Freedom ferry, which sells out months ahead. Campsites are first come, first served on arrival.",
+        "url": "https://www.nps.gov/drto/planyourvisit/camping.htm"
+      }
+    ],
+    "glac": [
+      {
+        "id": "glac-wilderness",
+        "type": "lottery",
+        "title": "Wilderness camping permit",
+        "activities": ["backpacking"],
+        "when": "All year (lotteries each March)",
+        "how": "Two early-access lotteries in March on Recreation.gov, then first-come reservations and walk-up permits. $10 per permit plus $7 per person per night in summer.",
+        "url": "https://www.nps.gov/glac/planyourvisit/backcountry-reservations.htm"
+      }
+    ],
+    "yell": [
+      {
+        "id": "yell-backcountry",
+        "type": "permit",
+        "title": "Backcountry camping permit",
+        "activities": ["backpacking"],
+        "when": "All year",
+        "how": "Required for every overnight in the backcountry. Reserve on Recreation.gov, then pick up the permit in person within 2 days of your start.",
+        "url": "https://www.nps.gov/yell/planyourvisit/backcountryhiking.htm"
+      },
+      {
+        "id": "yell-boat",
+        "type": "permit",
+        "title": "Boat permit and invasive species inspection",
+        "activities": ["kayaking", "paddleboarding", "boating", "fishing"],
+        "when": "Boating season",
+        "how": "Every boat, including kayaks, canoes, paddleboards and float tubes, needs a park boat permit and an inspection before launching.",
+        "url": "https://www.nps.gov/yell/planyourvisit/boating.htm"
+      }
+    ],
+    "isro": [
+      {
+        "id": "isro-trip",
+        "type": "permit",
+        "title": "Ferry, seaplane and backcountry permits",
+        "activities": [],
+        "when": "Mid-April to October",
+        "how": "Book your ferry or seaplane early. Every overnight camper needs a backcountry permit, issued when you arrive.",
+        "url": "https://www.nps.gov/isro/planyourvisit/permitsandreservations.htm"
+      }
+    ],
+    "bibe": [
+      {
+        "id": "bibe-backcountry",
+        "type": "permit",
+        "title": "Backcountry and river permits",
+        "activities": ["backpacking", "camping", "kayaking", "rafting", "horseback-riding"],
+        "when": "All year",
+        "how": "Required for backpacking, primitive roadside camping, river trips and stock. Many sites reserve on Recreation.gov up to 180 days ahead; check the park page for Chisos sites during lodge construction.",
+        "url": "https://www.nps.gov/bibe/planyourvisit/bc_usepermits.htm"
+      },
+      {
+        "id": "bibe-fishing",
+        "type": "permit",
+        "title": "Fishing permit",
+        "activities": ["fishing"],
+        "when": "All year",
+        "how": "Free, from any visitor center. No Texas license is needed inside the park.",
+        "url": "https://www.nps.gov/bibe/planyourvisit/permitsandreservations.htm"
+      }
+    ],
+    "mora": [
+      {
+        "id": "mora-wilderness",
+        "type": "permit",
+        "title": "Wilderness camping permit",
+        "activities": ["backpacking", "mountaineering"],
+        "trails": ["Wonderland Trail"],
+        "when": "All year (early-access lottery in late winter)",
+        "how": "Reserve on Recreation.gov: $12 per person per night in 2026 (15 and under free), plus a $6 application fee.",
+        "url": "https://www.nps.gov/mora/planyourvisit/wilderness-permit-faqs.htm"
+      }
+    ],
+    "hale": [
+      {
+        "id": "hale-sunrise",
+        "type": "reservation",
+        "title": "Summit sunrise reservation",
+        "activities": ["photography", "scenic-driving", "stargazing"],
+        "when": "Every day, 3–7 a.m.",
+        "how": "One vehicle reservation on Recreation.gov, up to 60 days ahead (some released 2 days ahead), plus the entrance fee.",
+        "url": "https://www.nps.gov/hale/planyourvisit/sunrise.htm"
+      }
+    ]
+  }
+}
