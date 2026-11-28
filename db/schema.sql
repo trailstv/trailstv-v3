@@ -200,6 +200,25 @@ BEGIN
     "created_at" timestamp with time zone DEFAULT now() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT now() NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS "videos" (
+    "id" text PRIMARY KEY NOT NULL,
+    "park_code" text NOT NULL,
+    "title" text NOT NULL,
+    "url" text NOT NULL,
+    "slot" text DEFAULT 'featured' NOT NULL,
+    "access" text DEFAULT 'free' NOT NULL,
+    "activity" text,
+    "trail_id" text,
+    "description" text,
+    "duration" text,
+    "poster" text,
+    "published_at" date,
+    "sort_order" integer DEFAULT 0 NOT NULL,
+    "live" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "updated_by" text
+  );
   BEGIN ALTER TABLE "access_grants" ADD CONSTRAINT "access_grants_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "access_grants" ADD CONSTRAINT "access_grants_granted_by_user_id_fk" FOREIGN KEY ("granted_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "access_grants" ADD CONSTRAINT "access_grants_revoked_by_user_id_fk" FOREIGN KEY ("revoked_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
@@ -230,5 +249,6 @@ BEGIN
   CREATE INDEX IF NOT EXISTS "trip_stops_trip_idx" ON "trip_stops" USING btree ("trip_id","day","position");
   CREATE INDEX IF NOT EXISTS "trips_user_idx" ON "trips" USING btree ("user_id","start_date");
   CREATE INDEX IF NOT EXISTS "user_items_user_idx" ON "user_items" USING btree ("user_id","updated_at");
+  CREATE INDEX IF NOT EXISTS "videos_park_idx" ON "videos" USING btree ("park_code");
 END
 $trailstv$;
