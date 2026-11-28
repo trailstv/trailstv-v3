@@ -3,11 +3,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { cache } from "react";
 import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { db, schema } from "./db";
 
 /**
- * Park videos live in flat files: content/videos/<parkCode>.json
+ * Videos come from two places, merged:
+ *   1. Admin → Videos (saved in Neon, table "videos"), the everyday way to add them
+ *   2. Flat files content/videos/<parkCode>.json, validated at build time
  * Each entry is a YouTube or Vimeo link plus where it appears (slot) and who can watch (access).
- * Files are validated at build time, so a typo fails the deploy with a clear message.
+ * parkCode "home" is the homepage video.
  */
 
 const VideoEntry = z.object({
@@ -33,63 +37,15 @@ const VideoEntry = z.object({
 });
 export type VideoEntry = z.infer<typeof VideoEntry>;
 
-export interface ParsedSource {
-  provider: "youtube" | "vimeo";
-  videoId: string;
-  /** Vimeo unlisted hash */
-  hash?: string;
-  start?: number;
-}
+import { parseVideoUrl, embedUrl, type ParsedSource } from "./video-url";
+export { parseVideoUrl, embedUrl, type ParsedSource };
 
-/** Recognises every common YouTube / Vimeo URL shape. */
-export function parseVideoUrl(raw: string): ParsedSource | null {
-  let u: URL;
-  try { u = new URL(raw); } catch { return null; }
-  const host = u.hostname.replace(/^www\.|^m\./, "");
-  const t = u.searchParams.get("t") ?? u.searchParams.get("start");
-  const start = t ? parseTime(t) : undefined;
-
-  if (host === "youtu.be") return ytId(u.pathname.slice(1), start);
-  if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "music.youtube.com") {
-    if (u.searchParams.get("v")) return ytId(u.searchParams.get("v")!, start);
-    const m = u.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/?#]+)/);
-    return m ? ytId(m[1], start) : null;
-  }
-  if (host === "vimeo.com" || host === "player.vimeo.com") {
-    const m = u.pathname.match(/(?:\/video)?\/(\d+)(?:\/([0-9a-f]+))?/);
-    if (!m) return null;
-    return { provider: "vimeo", videoId: m[1], hash: m[2] ?? u.searchParams.get("h") ?? undefined, start };
-  }
-  return null;
-}
-
-function ytId(id: string, start?: number): ParsedSource | null {
-  return /^[\w-]{11}$/.test(id) ? { provider: "youtube", videoId: id, start } : null;
-}
-
-function parseTime(t: string): number | undefined {
-  if (/^\d+$/.test(t)) return Number(t);
-  const m = t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
-  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : undefined;
-}
-
-/** The iframe URL. Privacy-friendly hosts; autoplay because it loads on click. */
-export function embedUrl(s: ParsedSource) {
-  if (s.provider === "youtube") {
-    const q = new URLSearchParams({ autoplay: "1", rel: "0", modestbranding: "1", playsinline: "1" });
-    if (s.start) q.set("start", String(s.start));
-    return `https://www.youtube-nocookie.com/embed/${s.videoId}?${q}`;
-  }
-  const q = new URLSearchParams({ autoplay: "1", dnt: "1", title: "0", byline: "0", portrait: "0" });
-  if (s.hash) q.set("h", s.hash);
-  return `https://player.vimeo.com/video/${s.videoId}?${q}${s.start ? `#t=${s.start}s` : ""}`;
-}
-
-export type Video = VideoEntry & { parkCode: string; source: ParsedSource };
+export type Video = VideoEntry & { parkCode: string; source: ParsedSource; origin: "admin" | "file"; file?: string };
 
 const DIR = path.join(process.cwd(), "content", "videos");
 
-export const getAllVideos = cache((): Video[] => {
+/** Videos from content/videos/*.json (read once per server). */
+const fileVideos = cache((): Video[] => {
   if (!fs.existsSync(DIR)) return [];
   const out: Video[] = [];
   const seen = new Set<string>();
@@ -102,16 +58,52 @@ export const getAllVideos = cache((): Video[] => {
       if (!source) throw new Error(`content/videos/${file}: "${v.id}" has a URL that isn't a recognised YouTube or Vimeo link: ${v.url}`);
       if (seen.has(v.id)) throw new Error(`content/videos/${file}: duplicate video id "${v.id}"`);
       seen.add(v.id);
-      out.push({ ...v, parkCode, source });
+      out.push({ ...v, parkCode, source, origin: "file", file: `content/videos/${file}` });
     }
   }
-  return out.sort((a, b) => a.order - b.order || (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+  return out;
 });
 
-export const getVideo = (id: string) => getAllVideos().find((v) => v.id === id);
+export type AdminVideoRow = typeof schema.videos.$inferSelect;
 
-export function getVideos(filter: { parkCode?: string; slot?: string; trailId?: string; activity?: string }) {
-  return getAllVideos().filter(
+/** Turn a database row into a Video (null if its link isn't a usable YouTube/Vimeo URL). */
+export function rowToVideo(r: AdminVideoRow): Video | null {
+  const source = parseVideoUrl(r.url);
+  if (!source) return null;
+  return {
+    id: r.id, title: r.title, url: r.url, slot: r.slot, access: r.access, parkCode: r.parkCode, source, origin: "admin",
+    description: r.description ?? undefined, duration: r.duration ?? undefined, poster: r.poster ?? undefined,
+    trailId: r.trailId ?? undefined, activity: r.activity ?? undefined, publishedAt: r.publishedAt ?? undefined, order: r.order,
+  };
+}
+
+/** Live videos saved in Admin. If the database is unavailable, the site carries on with file videos only. */
+async function adminVideos(): Promise<Video[]> {
+  if (!db) return [];
+  try {
+    const rows = await db.select().from(schema.videos).where(eq(schema.videos.live, true));
+    return rows.map(rowToVideo).filter((v): v is Video => Boolean(v));
+  } catch (e) {
+    console.error("videos: couldn't read the videos table", (e as Error).message);
+    return [];
+  }
+}
+
+/** Every video on the site. Admin videos win over a file video with the same id. Cached per request. */
+export const getAllVideos = cache(async (): Promise<Video[]> => {
+  const admin = await adminVideos();
+  const ids = new Set(admin.map((v) => v.id));
+  const all = [...admin, ...fileVideos().filter((v) => !ids.has(v.id))];
+  return all.sort((a, b) => a.order - b.order || (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
+});
+
+/** File videos only, for the Admin list (shown read-only). */
+export const getFileVideos = () => fileVideos();
+
+export const getVideo = async (id: string) => (await getAllVideos()).find((v) => v.id === id);
+
+export async function getVideos(filter: { parkCode?: string; slot?: string; trailId?: string; activity?: string }) {
+  return (await getAllVideos()).filter(
     (v) =>
       (!filter.parkCode || v.parkCode === filter.parkCode) &&
       (!filter.slot || v.slot === filter.slot) &&
@@ -125,8 +117,8 @@ export function getVideos(filter: { parkCode?: string; slot?: string; trailId?: 
  * Lookup order: featured video for that activity → the park's general featured
  * video (no activity) → null.
  */
-export function pickFeatured(parkCode: string, activity?: string): Video | null {
-  const featured = getVideos({ parkCode, slot: "featured" });
+export async function pickFeatured(parkCode: string, activity?: string): Promise<Video | null> {
+  const featured = await getVideos({ parkCode, slot: "featured" });
   return (activity && featured.find((v) => v.activity === activity)) || featured.find((v) => !v.activity) || null;
 }
 
@@ -163,17 +155,18 @@ async function defaultPoster(s: ParsedSource): Promise<string | null> {
 
 /** Featured videos for a park, general + per activity, safe to send to the browser. */
 export async function featuredVideoSet(parkCode: string, activities: string[]) {
-  const general = pickFeatured(parkCode);
+  const general = await pickFeatured(parkCode);
   const byActivity: Record<string, PublicVideo> = {};
-  for (const v of getVideos({ parkCode, slot: "featured" })) {
-    if (v.activity && activities.includes(v.activity)) byActivity[v.activity] = await toPublic(v);
+  for (const v of await getVideos({ parkCode, slot: "featured" })) {
+    // First (lowest order) video per activity wins, same as the general video.
+    if (v.activity && activities.includes(v.activity) && !byActivity[v.activity]) byActivity[v.activity] = await toPublic(v);
   }
   return { general: general ? await toPublic(general) : null, byActivity };
 }
 
 /** A trail's video: one tagged with its trailId (featured slot preferred). */
 export async function trailVideoSet(trailId: string) {
-  const vids = getVideos({ trailId });
+  const vids = await getVideos({ trailId });
   const v = vids.find((x) => x.slot === "featured") ?? vids[0];
   return { general: v ? await toPublic(v) : null, byActivity: {} as Record<string, PublicVideo> };
 }
