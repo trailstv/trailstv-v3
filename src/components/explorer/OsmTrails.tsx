@@ -2,6 +2,8 @@
 
 import { createContext, Suspense, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { permitForTrail } from "@/lib/permits";
+import { PermitBadge } from "@/components/permits/PermitsPanel";
 import { ExplorerItem } from "./Explorer";
 import { allows, matchesActivity, ACTIVITY_TRAILS, TRAIL_USES, USE_LABELS, type OsmTrailCollection, type OsmTrailFeature, type OsmTrailProps, type TrailUse } from "@/lib/osm-trails";
 
@@ -19,6 +21,7 @@ interface OsmState {
   toggle: (u: TrailUse) => void;
   clear: () => void;
   visible: OsmTrailFeature[];
+  parkCode: string;
   /** Activity picked with the park page's activity buttons (?activity=…) */
   activity: string | null;
   /** The activity's own trails, before the trail-use filter */
@@ -56,7 +59,7 @@ export function OsmTrailsProvider({ parkCode, children }: { parkCode: string; ch
     if (fallback) base = features.filter((f) => matchesActivity(f.properties, null));
     const act = fallback ? null : activity;
     return {
-      source, features, loaded, selected, activity, base, fallback,
+      source, features, loaded, selected, activity, base, fallback, parkCode,
       toggle: (u) => setSelected((s) => (s.includes(u) ? s.filter((x) => x !== u) : [...s, u])),
       clear: () => setSelected([]),
       visible: selected.length ? base.filter((f) => allows(f.properties.uses, selected)) : base,
@@ -70,7 +73,7 @@ export function OsmTrailsProvider({ parkCode, children }: { parkCode: string; ch
         return matchesActivity(props, act);
       },
     };
-  }, [source, features, loaded, selected, activity]);
+  }, [source, features, loaded, selected, activity, parkCode]);
 
   return (
     <Ctx.Provider value={value}>
@@ -152,7 +155,7 @@ export function OsmTrailList({ initial = 25 }: { initial?: number }) {
             href={p.href}
             icon={p.difficulty ? DIFF_ICON[p.difficulty] : "🥾"}
             title={p.name}
-            meta={<>{p.lengthMi} mi{p.difficulty ? ` · ${p.difficulty.replace("-", " ")}` : ""}{p.surface ? ` · ${p.surface}` : ""}{uses ? <> · <span title="Allowed uses">{uses}</span></> : null}</>}
+            meta={<>{p.lengthMi} mi{p.difficulty ? ` · ${p.difficulty.replace("-", " ")}` : ""}{p.surface ? ` · ${p.surface}` : ""}{uses ? <> · <span title="Allowed uses">{uses}</span></> : null} <PermitBadge p={permitForTrail(osm.parkCode, p.name)} /></>}
             search={p.name}
           />
         );
