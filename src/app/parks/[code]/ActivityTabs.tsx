@@ -29,7 +29,7 @@ function Chips({ activities: own, all }: { activities: A[]; all: A[] }) {
       ))}
       <p className="small muted" style={{ margin: ".4rem 0 0", width: "100%" }}>
         {label ? <>Trails, map and conditions now show {label.name.toLowerCase()}. </> : null}
-        <a href="#live-conditions">See live conditions ↓</a>
+        <a href="#permits">Permits ↓</a> · <a href="#live-conditions">Live conditions ↓</a>
       </p>
     </div>
   );

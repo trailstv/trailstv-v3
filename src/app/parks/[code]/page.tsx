@@ -9,6 +9,8 @@ import { ParkMap } from "@/components/map/ParkMap";
 import { Reports } from "@/components/Reports";
 import { ReportForm } from "@/components/ReportForm";
 import { ActivityChips, LiveConditions } from "./ActivityTabs";
+import { PermitsPanel, PermitBadge } from "@/components/permits/PermitsPanel";
+import { permitForTrail } from "@/lib/permits";
 import { BuyButton } from "@/components/BuyButton";
 import { UserActions } from "@/components/UserActions";
 import { PageHero } from "@/components/hero/PageHero";
@@ -113,7 +115,7 @@ export default async function ParkPage({ params }: { params: Promise<{ code: str
                   href={`/trails/${t.id}`}
                   icon={diffIcon(t.difficulty)}
                   title={t.name}
-                  meta={trailMeta(t)}
+                  meta={<>{trailMeta(t)} <PermitBadge p={permitForTrail(park.code, t.name)} /></>}
                 />
               </UseGate>
             ))}
@@ -147,6 +149,8 @@ export default async function ParkPage({ params }: { params: Promise<{ code: str
       </OsmTrailsProvider>
 
       <div className="container">
+        <PermitsPanel parkCode={park.code} parkName={park.name} activityNames={Object.fromEntries(allChips.map((a) => [a.slug, a.name]))} />
+
         <LiveConditions parkCode={park.code} timeZone={park.timeZone} activities={allChips} />
 
         <h2>Trip Reports</h2>
