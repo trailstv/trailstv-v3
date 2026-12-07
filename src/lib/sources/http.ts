@@ -6,6 +6,8 @@ interface Opts {
   revalidate: number;
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /** Skip the Data Cache and ask the upstream API directly (used when a cached copy is stale). */
+  noStore?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ export async function fetchSource<Raw, Out>(
   try {
     const res = await fetch(url, {
       headers: { Accept: "application/json", ...opts.headers },
-      next: { revalidate: opts.revalidate, tags: [source] },
+      ...(opts.noStore ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidate, tags: [source] } }),
       signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

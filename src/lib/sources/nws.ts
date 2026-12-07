@@ -13,6 +13,7 @@ const headers = () => ({
 export interface ForecastPeriod {
   name: string;
   startTime: string;
+  endTime: string;
   isDaytime: boolean;
   temperature: number;
   temperatureUnit: string;
@@ -42,20 +43,40 @@ export async function getForecast(lat: number, lon: number): Promise<SourceResul
   );
   if (!points.ok || !points.data?.properties?.forecast) return { ...points, ok: false, error: points.error ?? "No forecast for this point", data: undefined } as SourceResult<never>;
 
-  return fetchSource<ForecastRaw, { updated: string; periods: ForecastPeriod[] }>(
-    "nws-forecast", ATTR, points.data.properties.forecast,
-    { revalidate: 1800, headers: headers() },
-    (r) => ({
-      updated: r.properties.updated,
-      periods: r.properties.periods.slice(0, 14).map((p) => ({
-        name: p.name, startTime: p.startTime, isDaytime: p.isDaytime,
-        temperature: p.temperature, temperatureUnit: p.temperatureUnit,
-        windSpeed: p.windSpeed, windDirection: p.windDirection,
-        shortForecast: p.shortForecast, detailedForecast: p.detailedForecast, icon: p.icon,
-        precipChance: p.probabilityOfPrecipitation?.value ?? null,
-      })),
-    }),
-  );
+  const forecastUrl = points.data.properties.forecast;
+  const load = (noStore: boolean) =>
+    fetchSource<ForecastRaw, { updated: string; periods: ForecastPeriod[] }>(
+      "nws-forecast", ATTR, forecastUrl,
+      { revalidate: 1800, headers: headers(), noStore },
+      (r) => ({
+        updated: r.properties.updated,
+        periods: r.properties.periods.map((p) => ({
+          name: p.name, startTime: p.startTime, endTime: p.endTime, isDaytime: p.isDaytime,
+          temperature: p.temperature, temperatureUnit: p.temperatureUnit,
+          windSpeed: p.windSpeed, windDirection: p.windDirection,
+          shortForecast: p.shortForecast, detailedForecast: p.detailedForecast, icon: p.icon,
+          precipChance: p.probabilityOfPrecipitation?.value ?? null,
+        })),
+      }),
+    );
+  // Only periods that haven't ended yet, so the forecast always starts today.
+  const upcoming = (r: Awaited<ReturnType<typeof load>>) => {
+    if (!r.ok || !r.data) return r;
+    const now = Date.now();
+    return { ...r, data: { ...r.data, periods: r.data.periods.filter((p) => new Date(p.endTime || p.startTime).getTime() > now).slice(0, 14) } };
+  };
+  // A cached copy can get stuck (Vercel keeps serving it when weather.gov errors on refresh,
+  // and weather.gov's own CDN sometimes serves an old forecast). If it looks stale, ask again directly.
+  const stale = (r: Awaited<ReturnType<typeof load>>) =>
+    !r.ok || !r.data || r.data.periods.length < 6 || Date.now() - new Date(r.data.updated).getTime() > 12 * 3600_000;
+
+  let result = upcoming(await load(false));
+  if (stale(result)) {
+    const fresh = upcoming(await load(true));
+    if (fresh.ok && fresh.data && (!result.ok || !result.data || fresh.data.periods.length >= result.data.periods.length)) result = fresh;
+  }
+  if (result.ok && result.data && !result.data.periods.length) return { ...result, ok: false, error: "Forecast not available right now", data: undefined };
+  return result;
 }
 
 export interface WeatherAlert {
