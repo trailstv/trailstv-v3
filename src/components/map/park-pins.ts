@@ -1,28 +1,43 @@
 import type { MapMarker } from "./LeafletMap";
-import type { MarkerKind } from "./pins";
-import type { OsmTrailFeature } from "@/lib/osm-trails";
+import { ACTIVITY_PIN, type MarkerKind } from "./pins";
+import { ACTIVITY_TRAILS, matchesActivity, TRAIL_USES, type OsmTrailFeature, type OsmTrailProps } from "@/lib/osm-trails";
 
-type Pool = "trailheads" | "campgrounds" | "paddle" | "boat" | "rivers";
+/** Names of the live layers loaded for a park page (see OsmTrailsProvider). */
+export const LAYER = {
+  campgrounds: "Campgrounds",
+  paddle: "Kayak & Canoe Launches (OSM)",
+  boat: "Boat Launches",
+  rivers: "River Gauges",
+  places: "Places",
+} as const;
 
-/** Which places each activity pill shows on a park map. Anything not listed shows its trails. */
+type Pool = "campgrounds" | "paddle" | "boat";
+
+/** Live layers that hold places for an activity (besides trails and NPS places, which every activity uses). */
 const ACTIVITY_POOLS: Record<string, Pool[]> = {
   camping: ["campgrounds"],
   kayaking: ["paddle"],
   paddleboarding: ["paddle"],
-  swimming: ["paddle"],
-  rafting: ["paddle", "rivers"],
-  boating: ["boat", "paddle"],
-  fishing: ["boat", "paddle", "rivers"],
+  rafting: ["paddle"],
+  boating: ["boat"],
+  fishing: ["boat", "paddle"],
 };
 
-/** Each trail activity gets its own pin, so you can tell bike trails from hiking trails at a glance. */
-const TRAIL_PIN: Record<string, MarkerKind> = {
-  "mountain-biking": "bike",
-  "horseback-riding": "horse",
-  snowshoeing: "ski",
-  "cross-country-skiing": "ski",
-  "rock-climbing": "climbing",
-};
+/** A trail summary, enough to decide whether it suits an activity. */
+export interface TrailInfo { uses: string[]; activities?: string[]; trailType?: "terra" | "snow" | "water" }
+
+const asProps = (t: TrailInfo): OsmTrailProps => ({
+  id: "", name: "", lengthMi: 0, difficulty: null, surface: null, osmWays: [], trailType: t.trailType, activities: t.activities,
+  uses: Object.fromEntries(TRAIL_USES.map((u) => [u, t.uses.includes(u) ? "yes" : null])) as OsmTrailProps["uses"],
+});
+
+/** Does a trail belong on the map for this activity? Trail activities use their trail rule; others only trails tagged with them. */
+export function trailSuits(t: TrailInfo, activity: string): boolean {
+  if (ACTIVITY_TRAILS[activity]) return matchesActivity(asProps(t), activity);
+  return Boolean(t.activities?.includes(activity));
+}
+const lineSuits = (f: OsmTrailFeature, activity: string) =>
+  ACTIVITY_TRAILS[activity] ? matchesActivity(f.properties, activity) : Boolean(f.properties.activities?.includes(activity));
 
 /** Start of a trail line as a pin. */
 function trailStart(f: OsmTrailFeature, kind: MarkerKind): MapMarker | null {
@@ -30,8 +45,7 @@ function trailStart(f: OsmTrailFeature, kind: MarkerKind): MapMarker | null {
   if (!first) return null;
   const p = f.properties;
   return {
-    id: `line-${p.id}`, lat: first[1], lon: first[0],
-    kind: p.trailType === "water" ? "paddleSpot" : p.trailType === "snow" ? "ski" : kind,
+    id: `line-${p.id}`, lat: first[1], lon: first[0], kind,
     label: p.name, href: p.href, difficulty: p.difficulty ?? undefined,
     detail: [p.lengthMi ? `${p.lengthMi} mi` : "", p.trailType === "snow" ? "Snow route" : p.trailType === "water" ? "Water trail" : ""].filter(Boolean).join(" · "),
   };
@@ -42,44 +56,59 @@ const near = (a: MapMarker, b: MapMarker) => Math.abs(a.lat - b.lat) < 0.002 && 
 /** Add pins, skipping any already in the list (same name, or the same spot). */
 function addUnique(out: MapMarker[], more: MapMarker[]) {
   for (const m of more) {
-    if (!out.some((o) => (o.label && o.label === m.label) || (o.kind === m.kind && near(o, m)))) out.push(m);
+    if (!out.some((o) => (o.label && o.label === m.label) || near(o, m))) out.push(m);
   }
 }
 
-/**
- * Every place that suits the selected activity pill, each with that activity's own pin:
- * - trail activities: all matching trails (featured trails first), with a hiker, bike, horse or snow pin
- * - camping: all campgrounds; kayaking & paddling: all launches and water trails;
- *   boating & fishing: all ramps and launches; rafting: put-ins and river gauges
- */
-export function pinsForActivity(opts: {
-  activity: string | null;
-  featured: MapMarker[]; // the page's trailhead pins, already filtered for the activity
+export interface PinSources {
+  featured: MapMarker[]; // the page's trailhead pins (trail-use filter already applied)
   campgrounds: MapMarker[]; // the page's campground pins
-  trails: OsmTrailFeature[]; // the park's trail lines for the activity
-  overlays: Record<string, MapMarker[]>; // live layers: Campgrounds, Kayak & Canoe Launches (OSM), Boat Launches, River Gauges
-}): MapMarker[] {
-  const { activity, featured, campgrounds, trails, overlays } = opts;
-  const kind: MarkerKind = TRAIL_PIN[activity ?? ""] ?? "trailhead";
-  const trailheads = () => {
-    const out: MapMarker[] = featured.map((m) => ({ ...m, kind: m.trailType === "snow" ? "ski" : m.trailType === "water" ? "paddleSpot" : kind }));
-    addUnique(out, trails.map((f) => trailStart(f, kind)).filter(Boolean) as MapMarker[]);
-    return out;
-  };
-  const pool: Record<Pool, () => MapMarker[]> = {
-    trailheads,
-    campgrounds: () => { const out = [...campgrounds]; addUnique(out, overlays["Campgrounds"] ?? []); return out; },
-    paddle: () => {
-      const out = [...(overlays["Kayak & Canoe Launches (OSM)"] ?? [])];
-      addUnique(out, trails.filter((f) => f.properties.trailType === "water").map((f) => trailStart(f, "paddleSpot")).filter(Boolean) as MapMarker[]);
-      return out;
-    },
-    boat: () => [...(overlays["Boat Launches"] ?? [])],
-    rivers: () => [...(overlays["River Gauges"] ?? [])],
-  };
+  trails: OsmTrailFeature[]; // the park's trail lines (trail-use filter already applied)
+  overlays: Record<string, MapMarker[]>; // live layers, keyed by LAYER names
+}
+
+/**
+ * Every place in the park for one activity, each drawn with that activity's own pin
+ * (biking = bike pins, kayaking = kayak pins…). Empty when the park has nothing mapped for it.
+ */
+export function placesForActivity(activity: string, src: PinSources): MapMarker[] {
+  const kind = ACTIVITY_PIN[activity] ?? "trailhead";
   const out: MapMarker[] = [];
-  for (const p of ACTIVITY_POOLS[activity ?? ""] ?? ["trailheads"]) addUnique(out, pool[p]());
-  // Nothing of that kind near this park → show its trails so the map is never empty.
-  if (!out.length) addUnique(out, trailheads());
+  addUnique(out, src.featured.filter((m) => trailSuits({ uses: m.uses ?? [], activities: m.activities, trailType: m.trailType }, activity)));
+  addUnique(out, src.trails.filter((f) => lineSuits(f, activity)).map((f) => trailStart(f, kind)).filter(Boolean) as MapMarker[]);
+  for (const pool of ACTIVITY_POOLS[activity] ?? []) {
+    if (pool === "campgrounds") { addUnique(out, src.campgrounds); addUnique(out, src.overlays[LAYER.campgrounds] ?? []); }
+    if (pool === "paddle") addUnique(out, src.overlays[LAYER.paddle] ?? []);
+    if (pool === "boat") addUnique(out, src.overlays[LAYER.boat] ?? []);
+  }
+  addUnique(out, (src.overlays[LAYER.places] ?? []).filter((m) => m.activities?.includes(activity)));
+  // One icon per activity. Hiking keeps its difficulty colors.
+  return out.map((m) => ({ ...m, kind, difficulty: kind === "trailhead" ? m.difficulty : undefined }));
+}
+
+/** Park map pins: the overview shows trailheads; an activity shows all of its own places. */
+export function pinsForActivity(activity: string | null, src: PinSources): MapMarker[] {
+  if (activity) return placesForActivity(activity, src);
+  const out: MapMarker[] = src.featured.map((m) => ({ ...m, kind: m.trailType === "snow" ? "ski" : m.trailType === "water" ? "paddleSpot" : "trailhead" }));
+  addUnique(out, src.trails.filter((f) => matchesActivity(f.properties, null)).map((f) => trailStart(f, "trailhead")).filter(Boolean) as MapMarker[]);
   return out;
+}
+
+/** How many places a park has for an activity, without building pins (used to hide empty activity buttons). */
+export function countForActivity(activity: string, src: { featured: TrailInfo[]; campgrounds: number; trails: OsmTrailFeature[]; overlays: Record<string, MapMarker[]> }): number {
+  let n = src.featured.filter((t) => trailSuits(t, activity)).length + src.trails.filter((f) => lineSuits(f, activity)).length;
+  for (const pool of ACTIVITY_POOLS[activity] ?? []) {
+    if (pool === "campgrounds") n += src.campgrounds + (src.overlays[LAYER.campgrounds]?.length ?? 0);
+    if (pool === "paddle") n += src.overlays[LAYER.paddle]?.length ?? 0;
+    if (pool === "boat") n += src.overlays[LAYER.boat]?.length ?? 0;
+  }
+  n += (src.overlays[LAYER.places] ?? []).filter((m) => m.activities?.includes(activity)).length;
+  return n;
+}
+
+/** Did every source this activity draws on answer? (A source that failed is missing from `overlays`.) */
+export function sourcesAnswered(activity: string, overlays: Record<string, MapMarker[]>): boolean {
+  const need: string[] = [LAYER.places];
+  for (const pool of ACTIVITY_POOLS[activity] ?? []) need.push(pool === "campgrounds" ? LAYER.campgrounds : pool === "paddle" ? LAYER.paddle : LAYER.boat);
+  return need.every((n) => overlays[n] !== undefined);
 }

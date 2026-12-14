@@ -12,7 +12,8 @@ export type ConditionKey =
   | "boatLaunches"
   | "paddleSpots"
   | "climbingClosures"
-  | "webcams";
+  | "webcams"
+  | "places";
 
 export interface Activity {
   slug: string;

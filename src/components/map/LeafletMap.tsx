@@ -9,9 +9,11 @@ import { DIFFICULTY_COLORS, type MarkerKind } from "./pins";
 import { googleDirections } from "@/lib/directions";
 import { useExplorer } from "@/components/explorer/Explorer";
 import { useOsmTrails } from "@/components/explorer/OsmTrails";
+import { allows } from "@/lib/osm-trails";
 import { OsmTrailsLayer } from "./OsmTrailsLayer";
 import type { TrailUse } from "@/lib/osm-trails";
-import { pinsForActivity } from "./park-pins";
+import { pinsForActivity, LAYER } from "./park-pins";
+import { loadParkLayers } from "./live-layers";
 
 export interface MapMarker {
   /** Links the pin to a right-hand list item (see Explorer). */
@@ -158,35 +160,22 @@ function MarkerPopup({ m }: { m: MapMarker }) {
   );
 }
 
-/** Pulls live layers from our own API so keys stay server-side. */
+/** Live layers for maps outside a park page (park pages share the provider's copy). */
 function useLiveOverlays(parkCode?: string) {
   const [layers, setLayers] = useState<Record<string, MapMarker[]>>({});
   useEffect(() => {
     if (!parkCode) return;
-    const get = (src: string) => fetch(`/api/parks/${parkCode}/${src}`).then((r) => r.json()).catch(() => null);
-    // Each layer appears as soon as its own data arrives (a slow source can't hold up the others).
-    const put = (name: string, ms: MapMarker[]) => setLayers((l) => ({ ...l, [name]: ms }));
-    get("campgrounds").then((camps) => put("Campgrounds", (camps?.data ?? [])
-      .filter((c: any) => c.latitude && c.longitude)
-      .map((c: any) => ({ lat: +c.latitude, lon: +c.longitude, kind: "campground", label: c.name, href: c.reservationUrl || undefined, detail: `${c.campsites?.totalSites ?? "?"} sites` }))));
-    get("rivers").then((rivers) => {
-      const bySite = new Map<string, MapMarker>();
-      for (const g of rivers?.data ?? []) {
-        if (g.lat == null) continue;
-        const m = bySite.get(g.siteId) ?? { lat: g.lat, lon: g.lon, kind: "riverGauge" as const, label: g.siteId, href: `https://waterdata.usgs.gov/monitoring-location/${g.siteId}/`, detail: "" };
-        m.detail = [m.detail, `${g.value} ${g.unit}`].filter(Boolean).join(" · ");
-        bySite.set(g.siteId, m);
-      }
-      put("River Gauges", [...bySite.values()]);
-    });
-    get("boatLaunches").then((boats) => put("Boat Launches", (boats?.data ?? []).map((f: any) => ({ lat: f.lat, lon: f.lon, kind: "boatLaunch", label: f.name }))));
-    get("paddleSpots").then((paddle) => put("Kayak & Canoe Launches (OSM)", (paddle?.data ?? []).map((s: any) => ({ lat: s.lat, lon: s.lon, kind: "paddleSpot", label: s.name, detail: [s.typeLabel, s.detail].filter(Boolean).join(" · "), href: s.website || undefined }))));
+    return loadParkLayers(parkCode, (name, ms) => setLayers((l) => ({ ...l, [name]: ms })));
   }, [parkCode]);
   return layers;
 }
 
 export default function LeafletMap({ center, zoom = 10, markers = [], line: singleLine, lines, lineDifficulty, parkCode, height = 420, fitMarkers, bounds, scrollWheelZoom = false }: LeafletMapProps) {
-  const overlays = useLiveOverlays(parkCode);
+  const osmCtx = useOsmTrails();
+  const ownOverlays = useLiveOverlays(osmCtx ? undefined : parkCode);
+  // Places are only used for activity pins, not as a layer of their own.
+  const overlays = useMemo(() => { const o = { ...(osmCtx?.overlays ?? ownOverlays) }; delete o[LAYER.places]; return o; }, [osmCtx, ownOverlays]);
+  const allLayers = osmCtx?.overlays ?? ownOverlays;
   const allLines = useMemo(() => [...(singleLine?.length ? [singleLine] : []), ...(lines ?? [])].filter((l) => l.length > 1), [singleLine, lines]);
   const line = useMemo(() => allLines.flat(), [allLines]); // for fitting the view
   const ex = useExplorer();
@@ -206,14 +195,13 @@ export default function LeafletMap({ center, zoom = 10, markers = [], line: sing
   const shownMarkers = useMemo(() => {
     const passes = (m: MapMarker) => !m.uses || (osm ? osm.showsTrail({ uses: m.uses, activities: m.activities, trailType: m.trailType }) : useFilter.every((u) => m.uses!.includes(u)));
     if (!parkMode) return markers.filter(passes);
-    return pinsForActivity({
-      activity,
-      featured: markers.filter((m) => m.kind === "trailhead" && passes(m)),
+    return pinsForActivity(activity, {
+      featured: markers.filter((m) => m.kind === "trailhead" && (!m.uses || !useFilter.length || useFilter.every((u) => m.uses!.includes(u)))),
       campgrounds: markers.filter((m) => m.kind === "campground"),
-      trails: osm?.visible ?? [],
-      overlays,
+      trails: osm?.features.filter((f) => allows(f.properties.uses, useFilter)) ?? [],
+      overlays: allLayers,
     });
-  }, [parkMode, activity, markers, overlays, osm, useFilter]);
+  }, [parkMode, activity, markers, allLayers, osm, useFilter]);
   const pins = shownMarkers;
 
   const pinLayer = (

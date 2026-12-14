@@ -8,6 +8,8 @@ interface Opts {
   timeoutMs?: number;
   /** Skip the Data Cache and ask the upstream API directly (used when a cached copy is stale). */
   noStore?: boolean;
+  /** Extra attempts after an error or timeout (e.g. weather.gov's frequent brief 500/503s). */
+  retries?: number;
 }
 
 /**
@@ -22,18 +24,23 @@ export async function fetchSource<Raw, Out>(
   transform: (raw: Raw) => Out,
 ): Promise<SourceResult<Out>> {
   const fetchedAt = new Date().toISOString();
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json", ...opts.headers },
-      ...(opts.noStore ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidate, tags: [source] } }),
-      signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const raw = (await res.json()) as Raw;
-    return { source, ok: true, fetchedAt, attribution, data: transform(raw) };
-  } catch (e) {
-    return { source, ok: false, fetchedAt, attribution, error: (e as Error).message };
+  let lastError = "";
+  for (let attempt = 0; attempt <= (opts.retries ?? 0); attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 600 * attempt));
+    try {
+      const res = await fetch(url, {
+        headers: { Accept: "application/json", ...opts.headers },
+        ...(opts.noStore ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidate, tags: [source] } }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = (await res.json()) as Raw;
+      return { source, ok: true, fetchedAt, attribution, data: transform(raw) };
+    } catch (e) {
+      lastError = (e as Error).message;
+    }
   }
+  return { source, ok: false, fetchedAt, attribution, error: lastError };
 }
 
 export function missingKey<T>(source: string, attribution: string, key: string): SourceResult<T> {

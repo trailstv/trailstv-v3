@@ -67,3 +67,51 @@ export function getThingsToDo(parkCode: string) {
     { revalidate: 86400 }, (r) => r.data,
   );
 }
+
+/* ------------------------- Places to do each activity (map pins) ------------------------- */
+
+export interface ParkPlace { id: string; title: string; lat: number; lon: number; url?: string; activities: string[] }
+
+interface NpsThing { id: string; title: string; url?: string; latitude?: string; longitude?: string; activities?: { name: string }[]; tags?: string[] }
+
+/** Words in a place's name or tags that say which activity it's for (NPS places carry no activity list). */
+const PLACE_WORDS: [RegExp, string[]][] = [
+  [/overlook|viewpoint|vista|scenic (drive|road|loop)|byway|parkway|skyline drive/i, ["scenic-driving", "photography"]],
+  [/\bbeach|swim/i, ["swimming"]],
+  [/\bcaves?\b|cavern/i, ["caving"]],
+  [/campground/i, ["camping"]],
+  [/boat (ramp|launch)|marina/i, ["boating", "fishing"]],
+  [/canoe|kayak|paddl/i, ["kayaking"]],
+  [/snorkel|dive site/i, ["snorkeling"]],
+  [/stargaz|night sky|astronom/i, ["stargazing"]],
+];
+
+/**
+ * NPS "things to do" and "places" with a location, tagged with TrailsTV activity slugs,
+ * so activities like scenic driving, stargazing or caving have real spots on the park map.
+ */
+export async function getParkPlaces(parkCode: string, activityMap: { slug: string; npsActivities?: string[] }[]) {
+  const ATTR_P = "National Park Service (nps.gov)";
+  if (!process.env.NPS_API_KEY) return missingKey<ParkPlace[]>("nps-places", ATTR_P, "NPS_API_KEY");
+  const pick = (list: NpsThing[]) => list ?? [];
+  const [todo, places] = await Promise.all([
+    fetchSource<NpsList<NpsThing>, NpsThing[]>("nps-thingstodo", ATTR_P, npsUrl("thingstodo", { parkCode, limit: "300" }), { revalidate: 86400, timeoutMs: 12000, retries: 1 }, (r) => pick(r.data)),
+    fetchSource<NpsList<NpsThing>, NpsThing[]>("nps-places", ATTR_P, npsUrl("places", { parkCode, limit: "300" }), { revalidate: 86400, timeoutMs: 12000, retries: 1 }, (r) => pick(r.data)),
+  ]);
+  const byNpsName = new Map<string, string[]>();
+  for (const a of activityMap) for (const n of a.npsActivities ?? []) byNpsName.set(n.toLowerCase(), [...(byNpsName.get(n.toLowerCase()) ?? []), a.slug]);
+
+  const out: ParkPlace[] = [];
+  for (const t of [...(todo.data ?? []), ...(places.data ?? [])]) {
+    const lat = Number(t.latitude), lon = Number(t.longitude);
+    if (!t.latitude || !t.longitude || !Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue;
+    const acts = new Set<string>();
+    for (const a of t.activities ?? []) for (const s of byNpsName.get(a.name.toLowerCase()) ?? []) acts.add(s);
+    const words = [t.title, ...(t.tags ?? [])].join(" ");
+    for (const [re, slugs] of PLACE_WORDS) if (re.test(words)) slugs.forEach((s) => acts.add(s));
+    if (!acts.size) continue;
+    out.push({ id: t.id, title: t.title, lat, lon, url: t.url || undefined, activities: [...acts] });
+  }
+  const ok = todo.ok || places.ok;
+  return { source: "nps-places", ok, fetchedAt: new Date().toISOString(), attribution: ATTR_P, data: out, error: ok ? undefined : todo.error };
+}

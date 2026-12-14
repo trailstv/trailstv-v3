@@ -5,6 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { permitForTrail } from "@/lib/permits";
 import { PermitBadge } from "@/components/permits/PermitsPanel";
 import { ExplorerItem } from "./Explorer";
+import type { MapMarker } from "@/components/map/LeafletMap";
+import { countForActivity, type TrailInfo } from "@/components/map/park-pins";
+import { loadParkLayers } from "@/components/map/live-layers";
 import { allows, matchesActivity, ACTIVITY_TRAILS, TRAIL_USES, USE_LABELS, type OsmTrailCollection, type OsmTrailFeature, type OsmTrailProps, type TrailUse } from "@/lib/osm-trails";
 
 /**
@@ -28,6 +31,12 @@ interface OsmState {
   base: OsmTrailFeature[];
   /** No trails are tagged for this activity, so the standard hiking list is shown instead */
   fallback: boolean;
+  /** Live map layers for this park (campgrounds, launches, river gauges, NPS places), shared by the map and the activity buttons */
+  overlays: Record<string, MapMarker[]>;
+  /** Trail lines and every live layer have answered */
+  placesLoaded: boolean;
+  /** How many places the park has for each activity (once placesLoaded) */
+  placeCounts: Record<string, number>;
   /** Should a featured-trail row / pin show with the current activity + trail-use selection? */
   showsTrail: (t: { uses: string[]; activities?: string[]; trailType?: "terra" | "snow" | "water" }) => boolean;
 }
@@ -35,7 +44,22 @@ interface OsmState {
 const Ctx = createContext<OsmState | null>(null);
 export const useOsmTrails = () => useContext(Ctx);
 
-export function OsmTrailsProvider({ parkCode, children }: { parkCode: string; children: React.ReactNode }) {
+export function OsmTrailsProvider({ parkCode, featured = [], campgrounds = 0, activities = [], children }: {
+  parkCode: string;
+  /** The park's featured trails, so activity buttons can tell whether an activity has anything to show */
+  featured?: TrailInfo[];
+  /** Number of TrailsTV campground pages in the park */
+  campgrounds?: number;
+  /** Activity slugs to count places for */
+  activities?: string[];
+  children: React.ReactNode;
+}) {
+  const [overlays, setOverlays] = useState<Record<string, MapMarker[]>>({});
+  const [layersLoaded, setLayersLoaded] = useState(false);
+  useEffect(() => {
+    setOverlays({}); setLayersLoaded(false);
+    return loadParkLayers(parkCode, (name, ms) => setOverlays((l) => ({ ...l, [name]: ms })), () => setLayersLoaded(true));
+  }, [parkCode]);
   const [features, setFeatures] = useState<OsmTrailFeature[]>([]);
   const [source, setSource] = useState<"nps" | "osm">("nps");
   const [loaded, setLoaded] = useState(false);
@@ -58,8 +82,10 @@ export function OsmTrailsProvider({ parkCode, children }: { parkCode: string; ch
     const fallback = Boolean(activity && !base.length && !ACTIVITY_TRAILS[activity]);
     if (fallback) base = features.filter((f) => matchesActivity(f.properties, null));
     const act = fallback ? null : activity;
+    const placesLoaded = loaded && layersLoaded;
+    const placeCounts = Object.fromEntries(activities.map((a) => [a, countForActivity(a, { featured, campgrounds, trails: features, overlays })]));
     return {
-      source, features, loaded, selected, activity, base, fallback, parkCode,
+      source, features, loaded, selected, activity, base, fallback, parkCode, overlays, placesLoaded, placeCounts,
       toggle: (u) => setSelected((s) => (s.includes(u) ? s.filter((x) => x !== u) : [...s, u])),
       clear: () => setSelected([]),
       visible: selected.length ? base.filter((f) => allows(f.properties.uses, selected)) : base,
@@ -73,7 +99,7 @@ export function OsmTrailsProvider({ parkCode, children }: { parkCode: string; ch
         return matchesActivity(props, act);
       },
     };
-  }, [source, features, loaded, selected, activity, parkCode]);
+  }, [source, features, loaded, selected, activity, parkCode, overlays, layersLoaded, featured, campgrounds, activities]);
 
   return (
     <Ctx.Provider value={value}>

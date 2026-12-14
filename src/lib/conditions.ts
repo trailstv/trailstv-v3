@@ -1,7 +1,8 @@
 import "server-only";
 import type { ConditionKey, Park, SourceResult } from "./types";
 import { getForecast, getWeatherAlerts } from "./sources/nws";
-import { getParkAlerts, getCampgrounds, getWebcams, getClimbingClosures } from "./sources/nps";
+import { getParkAlerts, getCampgrounds, getWebcams, getClimbingClosures, getParkPlaces } from "./sources/nps";
+import { getActivities } from "./content";
 import { getGaugesNear } from "./sources/usgs";
 import { getSnowNear } from "./sources/snotel";
 import { getAirQuality, getFiresNear, getTides, getAvalanche, getRecFacilities } from "./sources/misc";
@@ -11,7 +12,7 @@ import { getCampgroundsForPark, campMeta, closedNow } from "./campgrounds";
 
 export const ALL_CONDITIONS: ConditionKey[] = [
   "weather", "alerts", "air", "fire", "sun", "rivers", "snow", "avalanche",
-  "tides", "campgrounds", "boatLaunches", "paddleSpots", "climbingClosures", "webcams",
+  "tides", "campgrounds", "boatLaunches", "paddleSpots", "climbingClosures", "webcams", "places",
 ];
 
 const unavailable = (source: string, why: string): SourceResult<never> => ({
@@ -53,6 +54,7 @@ export async function getCondition(park: Park, key: ConditionKey): Promise<Sourc
     case "paddleSpots": return getPaddleSpots(lat, lon, radiusKm);
     case "climbingClosures": return getClimbingClosures(code);
     case "webcams": return getWebcams(code);
+    case "places": return getParkPlaces(code, getActivities());
   }
 }
 

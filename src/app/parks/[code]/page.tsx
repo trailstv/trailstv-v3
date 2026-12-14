@@ -61,7 +61,12 @@ export default async function ParkPage({ params }: { params: Promise<{ code: str
         subtitle={park.tagline || undefined}
       />
 
-      <OsmTrailsProvider parkCode={park.code}>
+      <OsmTrailsProvider
+        parkCode={park.code}
+        featured={trails.map((t) => ({ uses: trailUses(t), activities: t.activities, trailType: t.trailType }))}
+        campgrounds={campPins.length}
+        activities={activities.map((a) => a.slug)}
+      >
       <SplitLayout
         map={
           <MediaPane videos={videos}>

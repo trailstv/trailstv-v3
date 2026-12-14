@@ -15,6 +15,7 @@ const TITLES: Record<ConditionKey, string> = {
   sun: "🌅 Sun", rivers: "🌊 River gauges", snow: "❄️ Snowpack (SNOTEL)", avalanche: "🏔️ Avalanche forecast",
   tides: "🌊 Tides", campgrounds: "⛺ Campgrounds", boatLaunches: "⛵ Boat launches", paddleSpots: "🛶 Kayak & canoe launches",
   climbingClosures: "🧗 Climbing closures", webcams: "📷 Webcams",
+  places: "Places",
 };
 
 function Body({ k, d, timeZone }: { k: ConditionKey; d: any; timeZone: string }) {
