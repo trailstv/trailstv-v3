@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { UserMenu } from "@/components/UserMenu";
 import { SiteSearch } from "@/components/search/SiteSearch";
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main>{children}</main>
         <SiteFooter />
+        <Analytics />
       </body>
       {/* Google Analytics 4 (G-56EE9VXWVM). Loads after the page is interactive
           and records page views on every navigation. Off in local dev and when the ID isn't set. */}
