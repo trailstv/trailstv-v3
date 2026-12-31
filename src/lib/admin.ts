@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db, schema } from "./db";
 import { getUser, type SessionUser } from "./auth";
 import { getPark } from "./content";
-import { adminEmails, isOwnerEmail } from "./owner";
+import { isOwnerEmail, qualifiesAsAdminByEmail } from "./owner";
 import { customerIdForUser, getUserEntitlements } from "./billing";
 
 /* --------------------------------- Guards --------------------------------- */
@@ -20,9 +20,9 @@ async function currentAdmin(): Promise<SessionUser | null> {
   if (!db) return null;
   const user = await getUser();
   if (!user) return null;
-  const [row] = await db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, user.id)).limit(1);
+  const [row] = await db.select({ role: schema.user.role, email: schema.user.email, emailVerified: schema.user.emailVerified }).from(schema.user).where(eq(schema.user.id, user.id)).limit(1);
   if (row?.role === "admin") return { ...user, role: "admin" };
-  if (adminEmails().includes(user.email.toLowerCase())) {
+  if (row && qualifiesAsAdminByEmail(row)) {
     // Bootstrap: persist the role so the Admin link shows in the menu.
     await db.update(schema.user).set({ role: "admin" }).where(eq(schema.user.id, user.id));
     return { ...user, role: "admin" };

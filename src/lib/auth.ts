@@ -6,7 +6,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins";
 import { botGuard } from "./bot-guard";
-import { adminEmails } from "./owner";
+import { qualifiesAsAdminByEmail } from "./owner";
 import { db, schema } from "./db";
 
 /**
@@ -62,11 +62,12 @@ function createAuth() {
       },
     },
     socialProviders: google,
-    // The owner (and ADMIN_EMAILS) become admins the moment their account is created.
+    // The owner (and ADMIN_EMAILS) become admins when their account is created, but only with a
+    // verified address (Google sign-in), so nobody can claim an admin address they don't own.
     databaseHooks: {
       user: {
         create: {
-          before: async (u) => (adminEmails().includes(String(u.email).toLowerCase()) ? { data: { ...u, role: "admin" } } : undefined),
+          before: async (u) => (qualifiesAsAdminByEmail(u) ? { data: { ...u, role: "admin" } } : undefined),
         },
       },
     },
@@ -118,7 +119,7 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
     const s = await getAuth().api.getSession({ headers: h });
     if (!s?.user) return null;
     const u = s.user as typeof s.user & { role?: string };
-    const role = u.role === "admin" || adminEmails().includes(u.email.toLowerCase()) ? "admin" : "user";
+    const role = u.role === "admin" || qualifiesAsAdminByEmail(u) ? "admin" : "user";
     return { id: u.id, name: u.name, email: u.email, image: u.image, role };
   } catch {
     return null;
