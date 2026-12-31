@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getUser, googleEnabled } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { LoginForm } from "./LoginForm";
+import { emailEnabled } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -26,6 +27,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           next={safeNext(next)}
           google={googleEnabled()}
           initialMode={mode === "signup" ? "signup" : "signin"}
+          resetEnabled={emailEnabled()}
           // Only show Turnstile when the server will also check it.
           turnstileSiteKey={process.env.TURNSTILE_SITE_KEY && process.env.TURNSTILE_SECRET_KEY ? process.env.TURNSTILE_SITE_KEY : null}
         />

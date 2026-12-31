@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { emailEnabled } from "@/lib/email";
+import { VerifyEmailNotice } from "@/components/account/VerifyEmailNotice";
 import { canUse, FEATURE_COPY } from "@/lib/paywall";
 import { Teaser, UpgradeBox } from "@/components/paywall/UpgradeBox";
 import { SignOutButton } from "@/components/SignOutButton";
@@ -67,6 +69,8 @@ export default async function MePage() {
           <SignOutButton />
         </div>
       </div>
+
+      {emailEnabled() && user.emailVerified === false && <VerifyEmailNotice email={user.email} />}
 
       {!unlocked && (
         <Teaser box={<UpgradeBox title={FEATURE_COPY.saving.title} text={`${FEATURE_COPY.saving.text}${d.favorites.length + d.saved.length + d.trips.length ? " Everything you saved before is kept and comes back when you join." : ""}`} next="/me" />}>

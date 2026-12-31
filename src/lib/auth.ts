@@ -7,6 +7,7 @@ import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins";
 import { botGuard } from "./bot-guard";
 import { qualifiesAsAdminByEmail } from "./owner";
+import { emailEnabled, resetPasswordEmail, sendEmail, verifyEmail } from "./email";
 import { db, schema } from "./db";
 
 /**
@@ -54,7 +55,36 @@ function createAuth() {
       schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification, rateLimit: schema.rateLimit },
       transaction: false, // Neon HTTP driver: no interactive transactions
     }),
-    emailAndPassword: { enabled: true, minPasswordLength: 8 },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      // Password reset by email (needs RESEND_API_KEY). The link works for one hour,
+      // and resetting signs the account out everywhere else.
+      ...(emailEnabled()
+        ? {
+            resetPasswordTokenExpiresIn: 60 * 60,
+            revokeSessionsOnPasswordReset: true,
+            sendResetPassword: async ({ user, url }: { user: { email: string; name: string }; url: string }) => {
+              // Not awaited, so the answer takes the same time whether or not the account exists.
+              void sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) }).catch((e) => console.error("[email] reset", e));
+            },
+          }
+        : {}),
+    },
+    // Email verification (needs RESEND_API_KEY): sent at sign-up; Google sign-ins are already verified.
+    // Unverified accounts can still sign in, but can't post trip reports or receive admin access.
+    ...(emailEnabled()
+      ? {
+          emailVerification: {
+            sendOnSignUp: true,
+            autoSignInAfterVerification: true,
+            expiresIn: 60 * 60 * 24,
+            sendVerificationEmail: async ({ user, url }: { user: { email: string; name: string }; url: string }) => {
+              void sendEmail({ to: user.email, ...verifyEmail(user.name, url) }).catch((e) => console.error("[email] verify", e));
+            },
+          },
+        }
+      : {}),
     user: {
       additionalFields: {
         // input:false → can never be set by the client at sign-up or profile update.
@@ -84,6 +114,8 @@ function createAuth() {
         "/sign-in/email": { window: 60, max: 5 }, // 5 password attempts a minute
         "/sign-up/email": { window: 60 * 60, max: 5 }, // 5 new accounts an hour
         "/sign-in/social": { window: 60, max: 10 },
+        "/request-password-reset": { window: 60 * 60, max: 5 }, // 5 reset emails an hour
+        "/send-verification-email": { window: 60 * 60, max: 5 },
       },
     },
     // 1. Hidden trap field + "filled in too fast" check on the email forms.
@@ -106,7 +138,7 @@ export function getAuth() {
 
 export const googleEnabled = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
-export type SessionUser = { id: string; name: string; email: string; image?: string | null; role: "user" | "admin" };
+export type SessionUser = { id: string; name: string; email: string; image?: string | null; role: "user" | "admin"; emailVerified?: boolean };
 
 
 /** Current signed-in user (deduped per request), or null. */
@@ -120,7 +152,7 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
     if (!s?.user) return null;
     const u = s.user as typeof s.user & { role?: string };
     const role = u.role === "admin" || qualifiesAsAdminByEmail(u) ? "admin" : "user";
-    return { id: u.id, name: u.name, email: u.email, image: u.image, role };
+    return { id: u.id, name: u.name, email: u.email, image: u.image, role, emailVerified: u.emailVerified };
   } catch {
     return null;
   }

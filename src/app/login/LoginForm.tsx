@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { signIn, signUp } from "@/lib/auth-client";
 import { Turnstile, type TurnstileHandle } from "@/components/Turnstile";
 
-export function LoginForm({ next, google, initialMode, turnstileSiteKey }: { next: string; google: boolean; initialMode: "signin" | "signup"; turnstileSiteKey?: string | null }) {
+export function LoginForm({ next, google, initialMode, turnstileSiteKey, resetEnabled = false }: { next: string; google: boolean; initialMode: "signin" | "signup"; turnstileSiteKey?: string | null; resetEnabled?: boolean }) {
   const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export function LoginForm({ next, google, initialMode, turnstileSiteKey }: { nex
     };
     const res =
       mode === "signup"
-        ? await signUp.email({ email, password, name: String(f.get("name") || email.split("@")[0]) }, { headers })
+        ? await signUp.email({ email, password, name: String(f.get("name") || email.split("@")[0]), callbackURL: "/me?verified=1" }, { headers })
         : await signIn.email({ email, password }, { headers });
     turnstile.current?.reset(); // tokens are single-use
     setBusy(false);
@@ -42,7 +42,8 @@ export function LoginForm({ next, google, initialMode, turnstileSiteKey }: { nex
       return setError(res.error.message ?? "Something went wrong");
     }
     // Full navigation so server components re-render with the new session.
-    window.location.href = next;
+    // New accounts land on My Parks, which shows the "confirm your email" note.
+    window.location.href = mode === "signup" && resetEnabled ? "/me?welcome=1" : next;
   }
 
   return (
@@ -66,6 +67,7 @@ export function LoginForm({ next, google, initialMode, turnstileSiteKey }: { nex
         {turnstileSiteKey && <Turnstile siteKey={turnstileSiteKey} onToken={setToken} ref={turnstile} />}
         <button disabled={busy}>{busy ? "…" : mode === "signup" ? "Create account" : "Sign in"}</button>
         {error && <p className="small" style={{ color: "var(--danger)" }}>{error}</p>}
+        {mode === "signin" && resetEnabled && <p className="small" style={{ margin: 0 }}><a href="/forgot-password">Forgot your password?</a></p>}
       </form>
       <p className="small" style={{ marginTop: "1rem" }}>
         {mode === "signup" ? "Already have an account? " : "New to TrailsTV? "}

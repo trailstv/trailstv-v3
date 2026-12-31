@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { emailEnabled } from "@/lib/email";
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getPark, getActivity, getTrail } from "@/lib/content";
@@ -35,6 +36,10 @@ export async function POST(req: Request) {
   if (!db) return NextResponse.json({ error: "DATABASE_URL not configured" }, { status: 503 });
   const user = await getUser();
   if (!user) return NextResponse.json({ error: "Sign in to post a report" }, { status: 401 });
+  // Once email is switched on, only confirmed addresses can post (keeps throwaway spam accounts out).
+  if (emailEnabled() && user.emailVerified === false) {
+    return NextResponse.json({ error: "Confirm your email to post a report. The link is in your inbox, or resend it from My Parks." }, { status: 403 });
+  }
   const parsed = NewReport.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   const r = parsed.data;

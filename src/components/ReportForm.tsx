@@ -28,7 +28,7 @@ export function ReportForm({ parkCode, trailId, activities }: { parkCode: string
     });
     setBusy(false);
     if (res.ok) { setStatus("Thanks! Your report is posted."); (e.target as HTMLFormElement).reset(); setTags([]); router.refresh(); }
-    else setStatus("Couldn't post: " + JSON.stringify((await res.json()).error));
+    else { const err = (await res.json().catch(() => ({}))).error; setStatus("Couldn't post: " + (typeof err === "string" ? err : "please check the form and try again.")); }
   }
 
   if (isPending) return null;
