@@ -21,7 +21,8 @@
     "images:nps": "tsx scripts/fetch-park-images.ts",
     "images:report": "tsx scripts/images-report.ts",
     "images:activities": "tsx scripts/fetch-activity-images.ts",
-    "sync:osm": "tsx scripts/sync-osm-trails.ts"
+    "sync:osm": "tsx scripts/sync-osm-trails.ts",
+    "sync:state-parks": "tsx scripts/sync-state-parks.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",

@@ -24,6 +24,13 @@ if (process.env.STRIPE_SECRET_KEY) {
   if (r.status !== 0) console.warn("⚠ Stripe setup had problems; checkout may not work until it succeeds.");
 }
 
+// Always: nearby state parks from USGS PAD-US (public domain, no key). A failure keeps the old files.
+{
+  console.log("\n▶ Updating nearby state parks (USGS PAD-US)");
+  const r = spawnSync("npx", ["tsx", "scripts/sync-state-parks.ts"], { stdio: "inherit", timeout: 240_000 });
+  if (r.status !== 0) console.warn("⚠ State parks not updated; using the files already in the project.");
+}
+
 const on = process.env.SYNC_ON_BUILD === "1" || process.env.SYNC_TRAILS_ON_BUILD === "1";
 if (!on) process.exit(0);
 

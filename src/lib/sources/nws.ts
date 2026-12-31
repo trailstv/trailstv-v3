@@ -6,7 +6,8 @@ import type { SourceResult } from "../types";
 const BASE = "https://api.weather.gov";
 const ATTR = "National Weather Service (weather.gov)";
 const headers = () => ({
-  "User-Agent": process.env.NWS_USER_AGENT ?? "TrailsTV (dev@example.com)",
+  // weather.gov blocks generic User-Agents, so always identify the site and a real contact.
+  "User-Agent": process.env.NWS_USER_AGENT || "TrailsTV/1.0 (https://trailstv.com; trailstv@gmail.com)",
   Accept: "application/geo+json",
 });
 
@@ -39,7 +40,7 @@ export async function getForecast(lat: number, lon: number): Promise<SourceResul
   // /points is stable for a location, so cache it for a week.
   const points = await fetchSource<PointsRaw, PointsRaw>(
     "nws-points", ATTR, `${BASE}/points/${lat.toFixed(4)},${lon.toFixed(4)}`,
-    { revalidate: 604800, headers: headers() }, (r) => r,
+    { revalidate: 604800, headers: headers(), retries: 1 }, (r) => r,
   );
   if (!points.ok || !points.data?.properties?.forecast) return { ...points, ok: false, error: points.error ?? "No forecast for this point", data: undefined } as SourceResult<never>;
 
@@ -47,7 +48,7 @@ export async function getForecast(lat: number, lon: number): Promise<SourceResul
   const load = (noStore: boolean) =>
     fetchSource<ForecastRaw, { updated: string; periods: ForecastPeriod[] }>(
       "nws-forecast", ATTR, forecastUrl,
-      { revalidate: 1800, headers: headers(), noStore },
+      { revalidate: 1800, headers: headers(), noStore, retries: 1 },
       (r) => ({
         updated: r.properties.updated,
         periods: r.properties.periods.map((p) => ({
@@ -94,14 +95,17 @@ interface AlertsRaw {
   features: { id: string; properties: WeatherAlert }[];
 }
 
-export function getWeatherAlerts(lat: number, lon: number) {
-  return fetchSource<AlertsRaw, WeatherAlert[]>(
+export async function getWeatherAlerts(lat: number, lon: number) {
+  const result = await fetchSource<AlertsRaw, WeatherAlert[]>(
     "nws-alerts", ATTR, `${BASE}/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`,
-    { revalidate: 300, headers: headers() },
+    { revalidate: 300, headers: headers(), retries: 1 },
     (r) => r.features.map((f) => ({
       id: f.id, event: f.properties.event, severity: f.properties.severity,
       headline: f.properties.headline, description: f.properties.description,
       instruction: f.properties.instruction, effective: f.properties.effective, expires: f.properties.expires,
     })),
   );
+  // Never show an alert that has already expired (a cached copy can outlive it).
+  if (result.ok && result.data) result.data = result.data.filter((a) => !a.expires || new Date(a.expires).getTime() > Date.now());
+  return result;
 }

@@ -22,7 +22,7 @@ const GLYPHS: Record<MarkerKind, string> = {
   ski: '<path d="M15 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-6 5 5 1 2 3 3 .5-.3 2-4-.7-1.2-1.6-1.6 2.6L15 17l-1 1-4-2.3 1.8-3.5L9 11l-2 2-1.5-1.3L9 8ZM2 19.5 21 15l.4 1.8-19 4.6L2 19.5Z"/>',
   bike: '<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6.5l3 7.5M9 9l3.2 7.5H5.5M12.2 16.5 15.5 9M13.5 5.5h3"/></g>',
   horse: '<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M6.5 20.5V11a5.5 5.5 0 0 1 11 0v9.5"/></g><circle cx="6.5" cy="13" r="1" fill="#000" fill-opacity=".35"/><circle cx="17.5" cy="13" r="1" fill="#000" fill-opacity=".35"/>',
-  viewpoint: '<path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/>',
+  viewpoint: '<path d="M1.5 20 9 8.5l4 6 2.8-3.8L22.5 20h-21Z"/><circle cx="17.5" cy="5.5" r="2.6"/>',
   visitorCenter: '<path d="M11 7h2v2h-2V7Zm0 4h2v6h-2v-6Zm1-9a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"/>',
   webcam: '<path d="M4 6h11a2 2 0 0 1 2 2v1.5L21 7v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/>',
   park: '<path d="M12 2 5 13h4l-4 6h6v3h2v-3h6l-4-6h4L12 2Z"/>',

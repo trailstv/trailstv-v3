@@ -6,7 +6,9 @@ import { allParkHeroes } from "@/lib/hero";
 import { PageHero } from "@/components/hero/PageHero";
 import { ConditionPills } from "@/components/conditions/ConditionPills";
 
-export const revalidate = 900;
+// Rendered when visited, not during the Vercel build: live sources (SNOTEL, NWS, AirNow…) can be
+// slow, and a slow source must never fail a deploy. Each source's data is still cached (see sources/http.ts).
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Current conditions in every national park", description: "Closures, alerts, wildfires, weather warnings, snow, avalanche danger and air quality across all U.S. national parks." };
 
 const time = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles", timeZoneName: "short" });

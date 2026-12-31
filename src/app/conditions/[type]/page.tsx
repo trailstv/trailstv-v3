@@ -12,8 +12,10 @@ import { CONTINENTAL_BOUNDS } from "@/lib/content";
 
 export const revalidate = 900;
 
-export function generateStaticParams() {
-  return (Object.keys(STATUS_TYPES) as StatusType[]).map((type) => ({ type }));
+// Built on first visit (then cached for 15 min), not during the Vercel build, so a slow or odd
+// response from a live data source can never fail a deploy.
+export function generateStaticParams(): { type: string }[] {
+  return [];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ type: string }> }): Promise<Metadata> {

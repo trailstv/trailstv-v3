@@ -241,7 +241,9 @@ async function airReport(): Promise<StatusReport> {
 /** Never throws: a broken upstream response shows "unavailable" instead of breaking the page. */
 export async function getStatusReport(type: StatusType): Promise<StatusReport> {
   try {
-    return await buildReport(type);
+    // Cap each report so one slow source can't hang the page.
+    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timed out")), 20000));
+    return await Promise.race([buildReport(type), timeout]);
   } catch (e) {
     return { type, ok: false, error: (e as Error).message, attribution: "", fetchedAt: new Date().toISOString(), checked: 0, parks: [] };
   }

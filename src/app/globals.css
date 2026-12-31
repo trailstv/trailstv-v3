@@ -645,3 +645,10 @@ a.btn:hover { background: var(--primary-dark); color: #fff; text-decoration: non
 .permits details { margin-top: 0.7rem; }
 .permits summary { cursor: pointer; color: var(--primary); }
 .permit-callout { border-left: 4px solid var(--secondary); background: var(--secondary-light); }
+
+/* Nearby State Parks (park page) */
+.nearby-state-parks { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.nearby-state-parks a { display: block; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.nearby-state-parks a:hover { border-color: var(--secondary); }
+.btn-link { background: none; border: 0; padding: .4rem 0; color: var(--primary); cursor: pointer; font: inherit; min-height: 44px; }
+.btn-link:hover { text-decoration: underline; }
