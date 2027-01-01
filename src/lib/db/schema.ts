@@ -95,6 +95,26 @@ export const tripReports = pgTable(
   (t) => [index("trip_reports_park_idx").on(t.parkCode, t.createdAt), index("trip_reports_trail_idx").on(t.trailId, t.createdAt)],
 );
 
+/** TrailsTV's own photos (uploaded in Admin → Photos to Vercel Blob), shown above Trip Reports. */
+export const photos = pgTable(
+  "photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    parkCode: text("park_code").notNull(),
+    activity: text("activity"), // null = any activity (shows in the overview)
+    url: text("url").notNull(),
+    pathname: text("pathname").notNull(), // the Blob file, for deleting
+    caption: text("caption").notNull(),
+    alt: text("alt").notNull(),
+    credit: text("credit").notNull(),
+    hidden: boolean("hidden").default(false).notNull(),
+    sort: integer("sort").default(0).notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("photos_park_idx").on(t.parkCode, t.activity)],
+);
+
 /** Members flagging a trip report for the admins (one flag per member per report). */
 export const REPORT_FLAG_REASONS = ["spam", "offensive", "wrong-info", "other"] as const;
 export const reportFlags = pgTable(
@@ -298,6 +318,7 @@ export const stripeEvents = pgTable("stripe_events", {
 
 export type TripReport = typeof tripReports.$inferSelect;
 export type ReportFlag = typeof reportFlags.$inferSelect;
+export type Photo = typeof photos.$inferSelect;
 export type NewTripReport = typeof tripReports.$inferInsert;
 export type UserItem = typeof userItems.$inferSelect;
 export type Completion = typeof completions.$inferSelect;

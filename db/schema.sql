@@ -85,6 +85,20 @@ BEGIN
     "ip_hash" text,
     "user_id" text
   );
+  CREATE TABLE IF NOT EXISTS "photos" (
+    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    "park_code" text NOT NULL,
+    "activity" text,
+    "url" text NOT NULL,
+    "pathname" text NOT NULL,
+    "caption" text NOT NULL,
+    "alt" text NOT NULL,
+    "credit" text NOT NULL,
+    "hidden" boolean DEFAULT false NOT NULL,
+    "sort" integer DEFAULT 0 NOT NULL,
+    "created_by" text,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS "purchases" (
     "checkout_session_id" text PRIMARY KEY NOT NULL,
     "stripe_customer_id" text NOT NULL,
@@ -235,6 +249,7 @@ BEGIN
   BEGIN ALTER TABLE "completions" ADD CONSTRAINT "completions_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "customers" ADD CONSTRAINT "customers_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "partner_inquiries" ADD CONSTRAINT "partner_inquiries_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER TABLE "photos" ADD CONSTRAINT "photos_created_by_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "report_flags" ADD CONSTRAINT "report_flags_report_id_trip_reports_id_fk" FOREIGN KEY ("report_id") REFERENCES "public"."trip_reports"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "report_flags" ADD CONSTRAINT "report_flags_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END;
@@ -250,6 +265,7 @@ BEGIN
   CREATE INDEX IF NOT EXISTS "snapshots_lookup_idx" ON "condition_snapshots" USING btree ("park_code","source","fetched_at");
   CREATE INDEX IF NOT EXISTS "partner_inquiries_created_idx" ON "partner_inquiries" USING btree ("created_at");
   CREATE INDEX IF NOT EXISTS "partner_inquiries_ip_idx" ON "partner_inquiries" USING btree ("ip_hash","created_at");
+  CREATE INDEX IF NOT EXISTS "photos_park_idx" ON "photos" USING btree ("park_code","activity");
   CREATE INDEX IF NOT EXISTS "purchases_customer_idx" ON "purchases" USING btree ("stripe_customer_id");
   CREATE INDEX IF NOT EXISTS "purchases_pi_idx" ON "purchases" USING btree ("payment_intent_id");
   CREATE UNIQUE INDEX IF NOT EXISTS "report_flags_one_per_user" ON "report_flags" USING btree ("report_id","user_id");
