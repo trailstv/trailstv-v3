@@ -16,7 +16,7 @@ const csp = [
   "font-src 'self' data:",
   "media-src 'self' blob: https:",
   // The browser only talks to our own /api, plus Turnstile (Cloudflare) and Google Analytics.
-  `connect-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com${dev ? " ws:" : ""}`,
+  `connect-src 'self' https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://blob.vercel-storage.com https://*.blob.vercel-storage.com${dev ? " ws:" : ""}`,
   // Embedded videos and the Turnstile box.
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
     "/**": ["./content/**/*"],
   },
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "www.nps.gov" }],
+    remotePatterns: [{ protocol: "https", hostname: "www.nps.gov" }, { protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   poweredByHeader: false,
   async headers() {

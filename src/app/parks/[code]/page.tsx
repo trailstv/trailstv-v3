@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhotoStrip } from "@/components/photos/PhotoStrip";
 import { NearbyStateParks } from "@/components/state-parks/NearbyStateParks";
 import { getParkWithActivities } from "@/lib/live-parks";
 import { notFound } from "next/navigation";
@@ -158,6 +159,8 @@ export default async function ParkPage({ params }: { params: Promise<{ code: str
         <PermitsPanel parkCode={park.code} parkName={park.name} activityNames={Object.fromEntries(allChips.map((a) => [a.slug, a.name]))} />
 
         <LiveConditions parkCode={park.code} timeZone={park.timeZone} activities={allChips} />
+
+        <PhotoStrip parkCode={park.code} />
 
         <NearbyStateParks parkCode={park.code} parkName={park.name} />
 

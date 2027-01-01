@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE_URL } from "@/lib/site-url";
 import Link from "next/link";
 import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
@@ -8,6 +9,9 @@ import { SiteSearch } from "@/components/search/SiteSearch";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
+  // Makes share-image and canonical links absolute (https://www.trailstv.com/…).
+  metadataBase: new URL(SITE_URL),
+  twitter: { card: "summary_large_image" },
   title: { default: "TrailsTV – Viewing America's National Parks", template: "%s · TrailsTV" },
   description: "Viewing America's national parks",
   applicationName: "TrailsTV",

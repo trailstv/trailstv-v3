@@ -65,6 +65,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
       <p className="muted small" style={{ marginTop: "2rem", textAlign: "center", lineHeight: 1.6 }}>
         Payments are processed securely by Stripe. Cancel anytime from your <Link href="/account">account</Link>.
+        By subscribing or buying, you agree to our <Link href="/terms">Terms</Link> and <Link href="/refunds">Refund Policy</Link>.
+        Subscriptions renew automatically until cancelled. See our <Link href="/privacy">Privacy Policy</Link>.
         TrailsTV is not affiliated with the National Park Service. Park entrance passes and permits are sold only at{" "}
         Recreation.gov and nps.gov.
       </p>

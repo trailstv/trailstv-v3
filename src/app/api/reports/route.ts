@@ -5,6 +5,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getPark, getActivity, getTrail } from "@/lib/content";
 import { getUser } from "@/lib/auth";
+import { REPORTS_PER_DAY, reportsInLastDay } from "@/lib/reports-moderation";
 
 const NewReport = z.object({
   parkCode: z.string().min(4).max(4),
@@ -27,7 +28,9 @@ export async function GET(req: Request) {
     park ? eq(schema.tripReports.parkCode, park) : undefined,
     trail ? eq(schema.tripReports.trailId, trail) : undefined,
   );
-  const data = await db.select().from(schema.tripReports).where(where).orderBy(desc(schema.tripReports.createdAt)).limit(50);
+  const rows = await db.select().from(schema.tripReports).where(where).orderBy(desc(schema.tripReports.createdAt)).limit(50);
+  // Never hand out members' account ids.
+  const data = rows.map(({ userId: _u, hidden: _h, ...r }) => r);
   return NextResponse.json({ data });
 }
 
@@ -40,6 +43,9 @@ export async function POST(req: Request) {
   if (emailEnabled() && user.emailVerified === false) {
     return NextResponse.json({ error: "Confirm your email to post a report. The link is in your inbox, or resend it from My Parks." }, { status: 403 });
   }
+  if (user.role !== "admin" && (await reportsInLastDay(user.id)) >= REPORTS_PER_DAY) {
+    return NextResponse.json({ error: `You can post up to ${REPORTS_PER_DAY} reports a day. Please try again tomorrow.` }, { status: 429 });
+  }
   const parsed = NewReport.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   const r = parsed.data;
@@ -47,5 +53,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unknown park, activity or trail" }, { status: 400 });
   }
   const [row] = await db.insert(schema.tripReports).values({ ...r, userId: user.id, authorName: user.name }).returning();
-  return NextResponse.json({ data: row }, { status: 201 });
+  const { userId: _u, ...pub } = row;
+  return NextResponse.json({ data: pub }, { status: 201 });
 }

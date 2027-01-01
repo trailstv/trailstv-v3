@@ -16,7 +16,7 @@ import { customerIdForUser, getUserEntitlements } from "./billing";
  * Re-checks the role in the database on every admin request (not the 5-minute
  * session cache), so removing someone's admin role takes effect immediately.
  */
-async function currentAdmin(): Promise<SessionUser | null> {
+export async function currentAdmin(): Promise<SessionUser | null> {
   if (!db) return null;
   const user = await getUser();
   if (!user) return null;

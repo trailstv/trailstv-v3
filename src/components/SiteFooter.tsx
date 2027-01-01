@@ -14,6 +14,9 @@ export function SiteFooter() {
             <Link href="/pricing">TrailsTV+</Link>
             <Link href="/partners">Work with us</Link>
             <Link href="/sources">Sources &amp; credits</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/refunds">Refunds</Link>
           </nav>
           <SocialLinks />
         </div>

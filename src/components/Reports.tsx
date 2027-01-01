@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { FlagReportButton } from "./FlagReportButton";
 
 export async function Reports({ parkCode, trailId }: { parkCode: string; trailId?: string }) {
   if (!db) return <p className="muted small">Connect Neon (DATABASE_URL) to enable trip reports.</p>;
@@ -22,6 +23,7 @@ export async function Reports({ parkCode, trailId }: { parkCode: string; trailId
           <b>{"★".repeat(r.rating)}</b> <span className="muted small">{r.authorName} · {r.tripDate ?? r.createdAt.toISOString().slice(0, 10)} · {r.activity}</span>
           <div className="chips">{r.conditionTags.map((t) => <span key={t} className="chip">{t}</span>)}</div>
           <p className="small">{r.body}</p>
+          <FlagReportButton reportId={r.id} />
         </div>
       ))}
     </div>

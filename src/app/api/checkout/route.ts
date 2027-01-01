@@ -52,6 +52,12 @@ export async function POST(req: NextRequest) {
     success_url: `${origin}/api/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: park ? `${origin}/parks/${park.code}?checkout=canceled` : `${origin}/pricing?checkout=canceled`,
     allow_promotion_codes: true,
+    // Shown above Stripe's pay button: what the customer is agreeing to.
+    custom_text: {
+      submit: {
+        message: `By continuing you agree to the TrailsTV [Terms](${origin}/terms) and [Refund Policy](${origin}/refunds).${product.mode === "subscription" ? " Your subscription renews automatically until you cancel." : ""}`,
+      },
+    },
     automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
     ...(process.env.STRIPE_AUTOMATIC_TAX === "true" ? { customer_update: { address: "auto" as const } } : {}),
     metadata,

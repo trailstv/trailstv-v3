@@ -72,7 +72,7 @@ export function getThingsToDo(parkCode: string) {
 
 export interface ParkPlace { id: string; title: string; lat: number; lon: number; url?: string; activities: string[] }
 
-interface NpsThing { id: string; title: string; url?: string; latitude?: string; longitude?: string; activities?: { name: string }[]; tags?: string[] }
+interface NpsThing { id: string; title: string; url?: string; latitude?: string; longitude?: string; activities?: { name: string }[]; tags?: string[]; images?: { url: string; title?: string; altText?: string; caption?: string; credit?: string }[] }
 
 /** Words in a place's name or tags that say which activity it's for (NPS places carry no activity list). */
 const PLACE_WORDS: [RegExp, string[]][] = [
@@ -114,4 +114,33 @@ export async function getParkPlaces(parkCode: string, activityMap: { slug: strin
   }
   const ok = todo.ok || places.ok;
   return { source: "nps-places", ok, fetchedAt: new Date().toISOString(), attribution: ATTR_P, data: out, error: ok ? undefined : todo.error };
+}
+
+/* ------------------------------ Photos by activity ------------------------------ */
+
+export interface ActivityPhoto { src: string; alt: string; caption: string; credit: string; activities: string[]; source: "nps" | "trailstv"; id: string }
+
+/** NPS "things to do" photos, tagged with TrailsTV activity slugs (public domain unless credited otherwise). */
+export async function getNpsActivityPhotos(parkCode: string, activityMap: { slug: string; npsActivities?: string[] }[]): Promise<ActivityPhoto[]> {
+  if (!process.env.NPS_API_KEY) return [];
+  const todo = await fetchSource<NpsList<NpsThing>, NpsThing[]>("nps-thingstodo", "National Park Service (nps.gov)", npsUrl("thingstodo", { parkCode, limit: "300" }), { revalidate: 86400, timeoutMs: 12000, retries: 1 }, (r) => r.data ?? []);
+  const byNpsName = new Map<string, string[]>();
+  for (const a of activityMap) for (const n of a.npsActivities ?? []) byNpsName.set(n.toLowerCase(), [...(byNpsName.get(n.toLowerCase()) ?? []), a.slug]);
+  const seen = new Set<string>();
+  const out: ActivityPhoto[] = [];
+  for (const t of todo.data ?? []) {
+    const acts = [...new Set((t.activities ?? []).flatMap((a) => byNpsName.get(a.name.toLowerCase()) ?? []))];
+    if (!acts.length) continue;
+    for (const img of (t.images ?? []).slice(0, 2)) {
+      if (!img.url || seen.has(img.url)) continue;
+      seen.add(img.url);
+      out.push({
+        id: img.url, src: img.url, activities: acts, source: "nps",
+        alt: img.altText || img.title || t.title,
+        caption: img.title && img.title !== t.title ? `${t.title}: ${img.title}` : t.title,
+        credit: img.credit ? (/nps/i.test(img.credit) ? img.credit : `${img.credit} (via NPS)`) : "NPS Photo",
+      });
+    }
+  }
+  return out;
 }

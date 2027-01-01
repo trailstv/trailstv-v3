@@ -1,4 +1,4 @@
-import { pgTable, text, integer, bigint, timestamp, jsonb, uuid, date, index, primaryKey, boolean, doublePrecision } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, bigint, timestamp, jsonb, uuid, date, index, primaryKey, boolean, doublePrecision, uniqueIndex } from "drizzle-orm/pg-core";
 
 /**
  * Flat files hold the canonical, slow-changing catalog (parks, trails, activities).
@@ -93,6 +93,21 @@ export const tripReports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("trip_reports_park_idx").on(t.parkCode, t.createdAt), index("trip_reports_trail_idx").on(t.trailId, t.createdAt)],
+);
+
+/** Members flagging a trip report for the admins (one flag per member per report). */
+export const REPORT_FLAG_REASONS = ["spam", "offensive", "wrong-info", "other"] as const;
+export const reportFlags = pgTable(
+  "report_flags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reportId: uuid("report_id").notNull().references(() => tripReports.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    reason: text("reason").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("report_flags_one_per_user").on(t.reportId, t.userId), index("report_flags_report_idx").on(t.reportId)],
 );
 
 /** Things a user can favorite or save. Parks and trails come from flat files;
@@ -282,6 +297,7 @@ export const stripeEvents = pgTable("stripe_events", {
 });
 
 export type TripReport = typeof tripReports.$inferSelect;
+export type ReportFlag = typeof reportFlags.$inferSelect;
 export type NewTripReport = typeof tripReports.$inferInsert;
 export type UserItem = typeof userItems.$inferSelect;
 export type Completion = typeof completions.$inferSelect;
