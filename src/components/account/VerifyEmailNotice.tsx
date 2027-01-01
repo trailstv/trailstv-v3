@@ -8,16 +8,17 @@ export function VerifyEmailNotice({ email }: { email: string }) {
   async function resend() {
     setState("sending");
     const res = await authClient.sendVerificationEmail({ email, callbackURL: "/me?verified=1" });
+    if (res.error) console.error("[verify] resend failed:", res.error);
     setState(res.error ? "error" : "sent");
   }
   return (
     <div className="notice warn" role="status" style={{ marginTop: "1rem" }}>
-      <b>Confirm your email.</b> We sent a link to {email}. Confirming lets you post trip reports and reset your password.{" "}
+      <b>Confirm your email.</b> Confirming {email} lets you post trip reports and reset your password.{" "}
       {state === "sent" ? (
-        <span>New link sent. Check your inbox and spam folder.</span>
+        <span>Link sent to {email}. Check your inbox and spam folder; it works for 24 hours.</span>
       ) : (
         <button type="button" className="linkish" onClick={resend} disabled={state === "sending"}>
-          {state === "sending" ? "Sending…" : state === "error" ? "Couldn't send. Try again" : "Send the link again"}
+          {state === "sending" ? "Sending…" : state === "error" ? "Couldn't send. Try again" : "Email me a confirmation link"}
         </button>
       )}
     </div>

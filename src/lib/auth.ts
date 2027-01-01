@@ -8,6 +8,20 @@ import { captcha } from "better-auth/plugins";
 import { botGuard } from "./bot-guard";
 import { qualifiesAsAdminByEmail } from "./owner";
 import { emailEnabled, resetPasswordEmail, sendEmail, verifyEmail } from "./email";
+import { after } from "next/server";
+
+/**
+ * Send an email once the response has gone out. On Vercel a plain un-awaited send can be cut off
+ * when the function finishes, so the email never leaves; after() keeps the function alive for it.
+ */
+function sendAfterResponse(kind: string, send: () => Promise<void>) {
+  const run = () => send().catch((e) => console.error(`[email] ${kind} failed:`, e));
+  try {
+    after(run);
+  } catch {
+    void run(); // outside a request (scripts, tests)
+  }
+}
 import { db, schema } from "./db";
 
 /**
@@ -65,8 +79,8 @@ function createAuth() {
             resetPasswordTokenExpiresIn: 60 * 60,
             revokeSessionsOnPasswordReset: true,
             sendResetPassword: async ({ user, url }: { user: { email: string; name: string }; url: string }) => {
-              // Not awaited, so the answer takes the same time whether or not the account exists.
-              void sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) }).catch((e) => console.error("[email] reset", e));
+              // Sent after the response, so the answer takes the same time whether or not the account exists.
+              sendAfterResponse("reset", () => sendEmail({ to: user.email, ...resetPasswordEmail(user.name, url) }));
             },
           }
         : {}),
@@ -80,7 +94,7 @@ function createAuth() {
             autoSignInAfterVerification: true,
             expiresIn: 60 * 60 * 24,
             sendVerificationEmail: async ({ user, url }: { user: { email: string; name: string }; url: string }) => {
-              void sendEmail({ to: user.email, ...verifyEmail(user.name, url) }).catch((e) => console.error("[email] verify", e));
+              sendAfterResponse("verify", () => sendEmail({ to: user.email, ...verifyEmail(user.name, url) }));
             },
           },
         }
