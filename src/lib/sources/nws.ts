@@ -45,10 +45,10 @@ export async function getForecast(lat: number, lon: number): Promise<SourceResul
   if (!points.ok || !points.data?.properties?.forecast) return { ...points, ok: false, error: points.error ?? "No forecast for this point", data: undefined } as SourceResult<never>;
 
   const forecastUrl = points.data.properties.forecast;
-  const load = (noStore: boolean) =>
+  const load = (fresh: boolean) =>
     fetchSource<ForecastRaw, { updated: string; periods: ForecastPeriod[] }>(
       "nws-forecast", ATTR, forecastUrl,
-      { revalidate: 1800, headers: headers(), noStore, retries: 1 },
+      { revalidate: 1800, headers: headers(), retries: 1, freshKey: fresh ? String(Math.floor(Date.now() / 1800_000)) : undefined },
       (r) => ({
         updated: r.properties.updated,
         periods: r.properties.periods.map((p) => ({

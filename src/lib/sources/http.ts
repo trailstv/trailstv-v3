@@ -6,8 +6,12 @@ interface Opts {
   revalidate: number;
   headers?: Record<string, string>;
   timeoutMs?: number;
-  /** Skip the Data Cache and ask the upstream API directly (used when a cached copy is stale). */
-  noStore?: boolean;
+  /**
+   * Ask the upstream API again instead of reusing a stale cached copy. Changes the cache key
+   * (Next.js keys its data cache on headers too) while keeping the page cacheable: a "no-store"
+   * fetch here would turn static pages dynamic at runtime and fail them.
+   */
+  freshKey?: string;
   /** Extra attempts after an error or timeout (e.g. weather.gov's frequent brief 500/503s). */
   retries?: number;
 }
@@ -29,8 +33,8 @@ export async function fetchSource<Raw, Out>(
     if (attempt) await new Promise((r) => setTimeout(r, 600 * attempt));
     try {
       const res = await fetch(url, {
-        headers: { Accept: "application/json", ...opts.headers },
-        ...(opts.noStore ? { cache: "no-store" as const } : { next: { revalidate: opts.revalidate, tags: [source] } }),
+        headers: { Accept: "application/json", ...opts.headers, ...(opts.freshKey ? { "X-TrailsTV-Refresh": opts.freshKey } : {}) },
+        next: { revalidate: opts.revalidate, tags: [source] },
         signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
